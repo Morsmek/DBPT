@@ -1,0 +1,64 @@
+name: Build Windows EXE
+
+# Builds CTPA.exe on a Windows runner.
+#  - every push to main  -> uploads CTPA.exe as a downloadable artifact
+#  - pushing a tag vX.Y  -> also publishes a GitHub Release with the exe attached
+#  - manual "Run workflow" button is available too
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write          # needed to create releases on tags
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build CTPA.exe
+        run: pyinstaller --noconfirm ctpa.spec
+
+      - name: Smoke-test the build (boot + health + HTML served)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist/CTPA.exe" -PassThru
+          Start-Sleep -Seconds 6
+          try {
+            $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/health" -TimeoutSec 5
+            if (-not $health.ok) { throw "health check did not return ok" }
+            $html = Invoke-WebRequest -Uri "http://127.0.0.1:8765/" -TimeoutSec 5
+            if ($html.Content -notmatch "CTPA v3.0") { throw "HTML not served" }
+            Write-Host "Smoke test passed: server booted, health ok, UI served."
+          }
+          finally {
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload CTPA.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CTPA-windows
+          path: dist/CTPA.exe
+          if-no-files-found: error
+
+      - name: Attach exe to GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/CTPA.exe
+          generate_release_notes: true

@@ -1,0 +1,4 @@
+# CTPA v3.0 runtime + build dependencies.
+# The app itself uses only the Python standard library; PyInstaller is the
+# only thing needed to produce the standalone executable.
+pyinstaller>=6.0

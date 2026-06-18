@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTPA v3.0 — Predictive Cyber Risk Scoring</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
+    --txt:#e6edf3; --muted:#8b97a7; --accent:#3b82f6;
+    --low:#22c55e; --elevated:#eab308; --high:#f97316; --critical:#ef4444;
+    --struct:#38bdf8; --tact:#f472b6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:22px 28px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{margin:0;font-size:20px}
+  header p{margin:6px 0 0;color:var(--muted);font-size:13px;max-width:760px}
+  .wrap{display:grid;grid-template-columns:1fr 1fr 380px;gap:18px;padding:22px 28px;align-items:start}
+  @media(max-width:1100px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .card h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .layer-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
+    padding:2px 7px;border-radius:5px;color:#0e1116}
+  .tag-struct{background:var(--struct)} .tag-tact{background:var(--tact)}
+  .card .sub{color:var(--muted);font-size:12px;margin:0 0 14px}
+  .sig{margin:14px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .sig:last-child{border-bottom:none}
+  .sig-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .sig-name{font-weight:600;font-size:13.5px}
+  .sig-val{font-variant-numeric:tabular-nums;font-weight:700;min-width:34px;text-align:right}
+  .sig-meta{font-size:11px;color:var(--muted);margin:3px 0 8px}
+  .obs{font-size:9.5px;font-weight:700;text-transform:uppercase;padding:1px 5px;border-radius:4px;
+    border:1px solid var(--line);margin-left:6px}
+  .obs-external{color:var(--low);border-color:var(--low)}
+  .obs-partial{color:var(--elevated);border-color:var(--elevated)}
+  .obs-internal{color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .wt{font-size:11px;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:6px}
+  .controls label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:7px;padding:7px 9px;font-size:13px}
+  .result-num{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .band-pill{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:700;
+    font-size:13px;color:#0e1116;margin-top:8px}
+  .b-Low{background:var(--low)} .b-Elevated{background:var(--elevated)}
+  .b-High{background:var(--high)} .b-Critical{background:var(--critical)}
+  .meter{height:10px;border-radius:6px;background:var(--panel2);overflow:hidden;margin:14px 0 6px}
+  .meter > div{height:100%;transition:width .25s}
+  .rr{font-size:13px;color:var(--muted);margin-top:10px}
+  .rr b{color:var(--txt);font-size:16px}
+  .band-track{display:flex;height:8px;border-radius:5px;overflow:hidden;margin-top:14px}
+  .band-track span{flex:1}
+  .kv{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);
+    padding:5px 0;border-bottom:1px solid var(--line)}
+  .kv b{color:var(--txt);font-variant-numeric:tabular-nums}
+  .note{font-size:11.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);
+    border-radius:8px;padding:11px;margin-top:14px;line-height:1.5}
+  .feeds{font-size:11px;color:var(--muted);margin-top:14px}
+  .feeds .feed{display:flex;align-items:center;gap:8px;padding:4px 0}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .dot.stub{background:var(--elevated)}
+  .dot.live{background:var(--low)} .dot.needs_key{background:var(--elevated)}
+  .dot.down{background:var(--critical)}
+  .feed .feed-tag{font-size:9px;font-weight:700;text-transform:uppercase;
+    margin-left:6px;padding:0 5px;border-radius:4px}
+  .feed .t-live{background:var(--low);color:#0e1116}
+  .feed .t-needs_key{background:var(--elevated);color:#0e1116}
+  .feed .t-down{background:var(--critical);color:#fff}
+  button.preset{background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:7px;padding:7px 11px;font-size:12px;cursor:pointer;margin:0 6px 6px 0}
+  button.preset:hover{border-color:var(--accent)}
+  .searchbar{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+  .search-wrap{position:relative;flex:1;min-width:280px;max-width:520px}
+  #companySearch{width:100%;background:var(--panel2);color:var(--txt);
+    border:1px solid var(--line);border-radius:9px;padding:11px 14px;font-size:14px}
+  #companySearch:focus{outline:none;border-color:var(--accent)}
+  .search-results{position:absolute;top:46px;left:0;right:0;z-index:20;
+    background:var(--panel);border:1px solid var(--line);border-radius:9px;
+    overflow:hidden;display:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .search-results.open{display:block}
+  .sr-item{padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px}
+  .sr-item:last-child{border-bottom:none}
+  .sr-item:hover,.sr-item.active{background:var(--panel2)}
+  .sr-item .sr-meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .sr-src{font-size:9px;font-weight:700;text-transform:uppercase;padding:1px 5px;
+    border-radius:4px;border:1px solid var(--line);margin-left:6px;color:var(--muted)}
+  .search-status{font-size:11.5px;color:var(--muted)}
+  .search-status.live{color:var(--low)} .search-status.offline{color:var(--elevated)}
+  .resolved-banner{background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+    padding:11px 14px;font-size:13px;margin-bottom:14px}
+  .resolved-banner b{color:var(--txt)}
+  .src-badge{font-size:9px;font-weight:700;text-transform:uppercase;padding:1px 5px;
+    border-radius:4px;margin-left:6px;vertical-align:middle}
+  .src-krs,.src-cisa_kev\+epss,.src-shodan{background:var(--low);color:#0e1116}
+  .src-manual{background:var(--accent);color:#fff}
+  .src-estimated{background:var(--elevated);color:#0e1116}
+  .src-neutral{background:var(--muted);color:#0e1116}
+  .disclaimer{font-size:11px;color:var(--muted);padding:14px 28px;border-top:1px solid var(--line)}
+  code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>CTPA v3.0 — Predictive Cyber Risk Scoring</h1>
+  <p>Two-layer model: a slow <b style="color:var(--struct)">Structural Risk</b> layer (externally
+  observable posture) and a fast <b style="color:var(--tact)">Tactical Trigger</b> layer
+  (credential/infostealer exposure, active exploitation, targeting). Output is a
+  <b>calibrated breach probability</b> with relative-risk context — not a single "accuracy" figure.</p>
+</header>
+
+<div style="padding:18px 28px 0">
+  <div class="searchbar">
+    <div class="search-wrap">
+      <input id="companySearch" type="text" autocomplete="off"
+             placeholder="Search a company by name (e.g. Orange, PKO, CD Projekt)…">
+      <div id="searchResults" class="search-results"></div>
+    </div>
+    <span id="searchStatus" class="search-status">Connecting to local engine…</span>
+  </div>
+  <div id="resolvedBanner" class="resolved-banner" style="display:none"></div>
+
+  <div class="controls">
+    <div><label>Calibration mode</label>
+      <select id="mode">
+        <option value="base_rate">Base-rate anchored</option>
+        <option value="logistic">Logistic (EPSS-style)</option>
+      </select></div>
+    <div><label>Sector base rate</label>
+      <select id="sector">
+        <option value="all_orgs">All orgs — 9.3%/yr (Cyentia IRIS)</option>
+        <option value="healthcare_large" selected>Healthcare (large) — 18%/yr</option>
+        <option value="financial">Financial — 12%/yr</option>
+        <option value="large_enterprise">Large enterprise — 25%/yr</option>
+      </select></div>
+    <div><label>Window</label>
+      <select id="window">
+        <option value="90">90 days</option>
+        <option value="180" selected>180 days</option>
+        <option value="365">365 days</option>
+      </select></div>
+    <div><label>Load preset</label><br>
+      <button class="preset" data-preset="change_healthcare_2024">Change Healthcare (2024)</button>
+      <button class="preset" data-preset="well_secured_health_system">Well-secured health system</button>
+      <button class="preset" data-preset="mid_financial_borderline">Borderline financial</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- Layer 1 -->
+  <div class="card">
+    <h2><span class="layer-tag tag-struct">Layer 1</span> Structural Risk Score</h2>
+    <p class="sub">Slow-moving, externally observable posture · updated ~monthly</p>
+    <div id="structural"></div>
+    <div class="kv" style="margin-top:10px"><span>Layer 1 score</span><b id="structScore">—</b></div>
+  </div>
+
+  <!-- Layer 2 -->
+  <div class="card">
+    <h2><span class="layer-tag tag-tact">Layer 2</span> Tactical Trigger Score</h2>
+    <p class="sub">Fast-moving leading indicators · updated daily/continuously</p>
+    <div id="tactical"></div>
+    <div class="kv" style="margin-top:10px"><span>Layer 2 score</span><b id="tactScore">—</b></div>
+    <div class="feeds">
+      <div style="font-weight:600;color:var(--txt);margin-bottom:4px">Live-feed status</div>
+      <div id="feedList">
+        <div class="feed"><span class="dot"></span> checking feeds…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="card">
+    <h2>Predicted breach probability</h2>
+    <p class="sub" id="resultCtx">—</p>
+    <div class="result-num" id="prob">—</div>
+    <div><span class="band-pill b-Low" id="bandPill">—</span></div>
+    <div class="meter"><div id="meterFill" style="width:0%"></div></div>
+    <div class="rr">Relative to sector base rate: <b id="rrBase">—</b></div>
+    <div class="band-track">
+      <span style="background:var(--low)"></span><span style="background:var(--elevated)"></span>
+      <span style="background:var(--high)"></span><span style="background:var(--critical)"></span>
+    </div>
+    <div style="font-size:10px;color:var(--muted);display:flex;justify-content:space-between;margin-top:3px">
+      <span>Low</span><span>Elevated</span><span>High</span><span>Critical</span></div>
+
+    <div id="leadBox" style="margin-top:14px;padding:10px 12px;border-radius:8px;
+         background:var(--panel2);border:1px solid var(--line);display:none">
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">
+        Estimated time-to-breach</div>
+      <div id="leadVal" style="font-size:18px;font-weight:700;margin-top:2px">—</div>
+      <div id="leadDriver" style="font-size:11px;color:var(--muted)"></div>
+    </div>
+
+    <div style="margin-top:16px">
+      <div class="kv"><span>Probability band</span><b id="band">—</b></div>
+      <div class="kv"><span>Structural relative risk</span><b id="rrS">—</b></div>
+      <div class="kv"><span>Tactical relative risk</span><b id="rrT">—</b></div>
+      <div class="kv"><span>Classification threshold</span><b>30% → positive</b></div>
+    </div>
+
+    <div class="note">
+      <b>Validity framing.</b> This is a calibrated probability for the chosen window, not a
+      point "accuracy" claim. Vendor relative-risk multiples (Bitsight ~5×, SecurityScorecard
+      13.8×, Black Kite 96×) are directional. Out-of-sample, time-split validation is pending;
+      report a confusion matrix + Brier score on the retrospective set, never a headline accuracy %.
+    </div>
+  </div>
+</div>
+
+<div class="disclaimer">
+  Externally observable ≠ complete: identity and insider signals largely require internal telemetry
+  and are excluded from the core score (optional add-on). Forecast figures (e.g. deepfake loss
+  projections) are projections, not realized losses. Base-rate sources have known mismatches —
+  treat all outputs as decision support, not certainty. Engine parity: matches <code>ctpa_engine.py</code>.
+</div>
+
+<script>
+const STRUCTURAL = [
+  {key:"attack_surface", name:"External Attack Surface & Edge Exposure", weight:0.34, obs:"external",
+   note:"Internet-facing VPN/edge appliances, EOL software, open ports, expired certs. Strongest validated hygiene predictor.", val:50},
+  {key:"hygiene", name:"Security Hygiene", weight:0.26, obs:"external",
+   note:"Patching cadence, misconfiguration density. Bitsight 'B' patch grade = 2.8× breach likelihood of 'A'.", val:50},
+  {key:"supply_chain", name:"Supply-Chain / Third-Party Exposure", weight:0.15, obs:"external",
+   note:"Vendor concentration, fourth-party mapping. 63% of EU-financial attacks via suppliers (ENISA 2025).", val:50},
+  {key:"vendor_software_exposure", name:"File-Transfer / ERP Vendor Exposure (Cl0p set)", weight:0.15, obs:"external",
+   note:"Org/vendors run MOVEit, GoAnywhere, Cleo, Oracle EBS, Snowflake-no-MFA. Cl0p's repeated EU-bank pre-breach vector.", val:50},
+  {key:"context", name:"Intrinsic / Contextual Risk", weight:0.10, obs:"external",
+   note:"Sector, size, geography, NIS2 + DORA regulatory class. Firmographics alone explain <5% of variance — context.", val:50},
+];
+const TACTICAL = [
+  {key:"credential_exposure", name:"Credential & Infostealer Exposure", weight:0.40, obs:"external", lead:21,
+   note:"Corporate creds in stealer logs, OAuth tokens. Best leading indicator: 54% of ransomware victims pre-exposed (Santander/Snowflake 2024).", val:50},
+  {key:"active_exploitation", name:"Active Exploitation Pressure", weight:0.30, obs:"external", lead:3,
+   note:"CISA-KEV ransomware-flagged CVE in stack; file-transfer zero-day window near-zero & shrinking with AI (ECB 2026).", val:50},
+  {key:"targeting_signal", name:"Dark-Web / IAB Targeting", weight:0.15, obs:"external", lead:28,
+   note:"Dark-web blackmarket listings, IAB auction posts. Blackmarket peaks 3-4mo pre-disclosure; IAB gives 2-6wk warning.", val:50},
+  {key:"geopolitical_ddos", name:"Geopolitical / Hacktivist DDoS Trigger", weight:0.08, obs:"external", lead:2,
+   note:"NoName057/Killnet pre-announce DDoS on Telegram after EU/NATO events; attack in 24-72h. Mostly disruption.", val:50},
+  {key:"peer_vendor_cluster", name:"Peer / Shared-Vendor Breach Cluster", weight:0.07, obs:"external", lead:10,
+   note:"Peer institutions disclosing breaches at a shared vendor → follow-on exposure in days-weeks (MOVEit cluster).", val:50},
+];
+
+const BASE_RATES = {all_orgs:0.093, large_enterprise:0.25, healthcare_large:0.18, financial:0.12};
+const STRUCT_SPAN=9.0, TACT_SPAN=20.0;
+const B0_S=2.2, B0_T=3.0;              // logistic illustrative coefficients (v3.1)
+const THRESHOLD=0.30;
+const DOMINANT_TRIGGERS=["active_exploitation","credential_exposure","peer_vendor_cluster"];
+const TRIGGER_HOT=80.0, TRIGGER_FLOOR_FRAC=0.75;
+
+const PRESETS = {
+  change_healthcare_2024:{sector:"healthcare_large",
+    structural:{attack_surface:88,hygiene:80,supply_chain:70,vendor_software_exposure:60,context:75},
+    tactical:{credential_exposure:90,active_exploitation:85,targeting_signal:70,geopolitical_ddos:20,peer_vendor_cluster:40}},
+  moveit_german_bank_2023:{sector:"financial",
+    structural:{attack_surface:55,hygiene:50,supply_chain:80,vendor_software_exposure:95,context:78},
+    tactical:{credential_exposure:40,active_exploitation:92,targeting_signal:65,geopolitical_ddos:30,peer_vendor_cluster:90}},
+  well_secured_health_system:{sector:"healthcare_large",
+    structural:{attack_surface:20,hygiene:18,supply_chain:30,vendor_software_exposure:15,context:60},
+    tactical:{credential_exposure:10,active_exploitation:12,targeting_signal:25,geopolitical_ddos:15,peer_vendor_cluster:10}},
+  mid_financial_borderline:{sector:"financial",
+    structural:{attack_surface:52,hygiene:48,supply_chain:55,vendor_software_exposure:45,context:60},
+    tactical:{credential_exposure:45,active_exploitation:40,targeting_signal:50,geopolitical_ddos:45,peer_vendor_cluster:40}},
+};
+
+const clamp=(x,lo=0,hi=100)=>Math.max(lo,Math.min(hi,x));
+const annualToWindow=(p,d)=>1-Math.pow(1-p,d/365);
+const rrFromScore=(s,span)=>Math.exp(((s-50)/50)*(Math.log(span)/2));
+const logit=p=>Math.log(p/(1-p));
+const sigmoid=x=>1/(1+Math.exp(-x));
+
+function layerScore(defs,triggerFloor){
+  let s=0,hottest=0;
+  defs.forEach(d=>{
+    const v=clamp(d.val); s+=v*d.weight;
+    if(triggerFloor && DOMINANT_TRIGGERS.includes(d.key) && v>=TRIGGER_HOT) hottest=Math.max(hottest,v);
+  });
+  if(triggerFloor && hottest>=TRIGGER_HOT) s=Math.max(s,hottest*TRIGGER_FLOOR_FRAC);
+  return clamp(s);
+}
+// soonest credible lead time among hot tactical triggers
+function leadTime(){
+  let best=null;
+  TACTICAL.forEach(d=>{
+    if(d.lead!=null && clamp(d.val)>=60 && (best===null||d.lead<best.lead))
+      best={lead:d.lead,name:d.name};
+  });
+  return best;
+}
+function humanizeDays(d){return d<=3?"hours–days":d<=14?"days–2 weeks":d<=35?"2–6 weeks":"1–3 months";}
+
+function calibrate(struct,tact,sector,windowDays,mode){
+  const base=annualToWindow(BASE_RATES[sector],windowDays);
+  if(mode==="logistic"){
+    const b0=logit(base), zs=(struct-50)/50, zt=(tact-50)/50;
+    const p=Math.min(sigmoid(b0+B0_S*zs+B0_T*zt),0.95);
+    return {p,base,rrS:Math.exp(B0_S*zs),rrT:Math.exp(B0_T*zt)};
+  }
+  const rrS=rrFromScore(struct,STRUCT_SPAN), rrT=rrFromScore(tact,TACT_SPAN);
+  const p=Math.min(base*rrS*rrT,0.95);
+  return {p,base,rrS,rrT};
+}
+
+function band(p){return p>=0.50?"Critical":p>=THRESHOLD?"High":p>=0.12?"Elevated":"Low";}
+function bandColor(b){return getComputedStyle(document.documentElement)
+  .getPropertyValue('--'+b.toLowerCase()).trim();}
+
+function renderSignals(containerId,defs,cls){
+  const c=document.getElementById(containerId);c.innerHTML="";
+  defs.forEach(d=>{
+    const el=document.createElement("div");el.className="sig";
+    el.innerHTML=`
+      <div class="sig-head">
+        <span class="sig-name">${d.name}
+          <span class="obs obs-${d.obs}">${d.obs}</span>
+          <span class="src-badge" id="src_${d.key}" style="display:none"></span></span>
+        <span class="sig-val" id="v_${d.key}">${d.val}</span>
+      </div>
+      <div class="sig-meta">${d.note} <span class="wt">· weight ${(d.weight*100).toFixed(0)}%</span></div>
+      <input type="range" min="0" max="100" value="${d.val}" id="r_${d.key}">`;
+    c.appendChild(el);
+    el.querySelector("input").addEventListener("input",e=>{
+      d.val=+e.target.value;
+      document.getElementById("v_"+d.key).textContent=d.val;
+      const badge=document.getElementById("src_"+d.key);   // manual override
+      if(badge){badge.textContent="manual";badge.className="src-badge src-manual";badge.style.display="";}
+      compute();
+    });
+  });
+}
+
+function compute(){
+  const struct=layerScore(STRUCTURAL,false), tact=layerScore(TACTICAL,true);
+  const mode=document.getElementById("mode").value;
+  const sector=document.getElementById("sector").value;
+  const windowDays=+document.getElementById("window").value;
+  const r=calibrate(struct,tact,sector,windowDays,mode);
+
+  document.getElementById("structScore").textContent=struct.toFixed(1)+" / 100";
+  document.getElementById("tactScore").textContent=tact.toFixed(1)+" / 100";
+
+  const b=band(r.p), col=bandColor(b);
+  document.getElementById("prob").textContent=(r.p*100).toFixed(1)+"%";
+  document.getElementById("prob").style.color=col;
+  const pill=document.getElementById("bandPill");
+  pill.textContent=b; pill.className="band-pill b-"+b;
+  document.getElementById("meterFill").style.width=Math.min(100,r.p*100/0.6*100/100*60)+"%";
+  document.getElementById("meterFill").style.background=col;
+
+  const rrBase=r.base>0?r.p/r.base:NaN;
+  document.getElementById("rrBase").textContent=rrBase.toFixed(1)+"×";
+  document.getElementById("rrS").textContent=r.rrS.toFixed(2)+"×";
+  document.getElementById("rrT").textContent=r.rrT.toFixed(2)+"×";
+
+  const lo=Math.max(0,r.p*0.75), hi=Math.min(0.98,r.p*1.25);
+  document.getElementById("band").textContent=(lo*100).toFixed(1)+"% – "+(hi*100).toFixed(1)+"%";
+
+  const modeLabel=mode==="logistic"?"logistic (illustrative coeffs)":"base-rate anchored";
+  document.getElementById("resultCtx").textContent=
+    `${modeLabel} · ${sector.replace(/_/g," ")} · ${windowDays}-day window · base ${(r.base*100).toFixed(1)}%`;
+
+  // lead-time ("how soon")
+  const lt=leadTime(), box=document.getElementById("leadBox");
+  if(lt){
+    box.style.display="";
+    document.getElementById("leadVal").textContent=`~${lt.lead} days (${humanizeDays(lt.lead)})`;
+    document.getElementById("leadDriver").textContent=`driven by ${lt.name}`;
+  } else {
+    box.style.display="none";
+  }
+}
+
+document.querySelectorAll(".preset").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const p=PRESETS[btn.dataset.preset];
+    document.getElementById("sector").value=p.sector;
+    STRUCTURAL.forEach(d=>{d.val=p.structural[d.key];});
+    TACTICAL.forEach(d=>{d.val=p.tactical[d.key];});
+    renderSignals("structural",STRUCTURAL);
+    renderSignals("tactical",TACTICAL);
+    compute();
+  });
+});
+["mode","sector","window"].forEach(id=>
+  document.getElementById(id).addEventListener("change",compute));
+
+renderSignals("structural",STRUCTURAL);
+renderSignals("tactical",TACTICAL);
+compute();
+
+/* ===================== Company search + autofill ===================== */
+const API = location.origin.startsWith("http") && location.port
+  ? location.origin : "http://127.0.0.1:8765";
+let serverLive = false;
+
+function setSearchStatus(){
+  const el=document.getElementById("searchStatus");
+  if(serverLive){el.textContent="Live engine connected · KRS + CISA KEV/EPSS";el.className="search-status live";}
+  else{el.textContent="Engine offline — run ctpa_server.py for live autofill (built-in list still works)";
+       el.className="search-status offline";}
+}
+fetch(API+"/health").then(r=>r.json()).then(d=>{serverLive=!!d.ok;setSearchStatus();loadFeeds();})
+  .catch(()=>{serverLive=false;setSearchStatus();renderFeedsOffline();});
+
+// ---- Live feed-status panel ----
+const FEED_ORDER=["hudsonrock","cisa_kev","epss","shodan","hacktivist_ddos","peer_disclosure"];
+function loadFeeds(){
+  fetch(API+"/feeds").then(r=>r.json()).then(d=>{
+    const f=d.feeds||{};
+    const items=FEED_ORDER.filter(k=>f[k]).map(k=>{
+      const x=f[k], st=x.status;
+      const tag=st==="live"?"live":st==="needs_key"?"needs key":"down";
+      return `<div class="feed"><span class="dot ${st}"></span> ${x.label}
+        <span class="feed-tag t-${st}">${tag}</span>
+        <div style="font-size:10px;color:var(--muted);margin-left:16px">${x.detail}</div></div>`;
+    }).join("");
+    document.getElementById("feedList").innerHTML=items||
+      '<div class="feed">no feed data</div>';
+  }).catch(renderFeedsOffline);
+}
+function renderFeedsOffline(){
+  document.getElementById("feedList").innerHTML=
+    '<div class="feed"><span class="dot down"></span> Engine offline — '
+    +'run CTPA.exe / ctpa_app.py to see live feed status</div>';
+}
+
+// Built-in client-side fallback list (works with no server at all).
+const LOCAL_FALLBACK=[
+  {name:"Orange Polska S.A.",krs:"0000010681",domain:"orange.pl",vendors:"citrix,ivanti"},
+  {name:"PKO Bank Polski S.A.",krs:"0000026438",domain:"pkobp.pl",vendors:"citrix,fortinet"},
+  {name:"Bank Pekao S.A.",krs:"0000014843",domain:"pekao.com.pl",vendors:"citrix"},
+  {name:"Santander Bank Polska S.A. (now Erste Bank Polska)",krs:"0000008723",domain:"santander.pl",vendors:"citrix"},
+  {name:"PZU S.A.",krs:"0000009831",domain:"pzu.pl",vendors:""},
+  {name:"ORLEN S.A.",krs:"0000028860",domain:"orlen.pl",vendors:"fortinet"},
+  {name:"KGHM Polska Miedz S.A.",krs:"0000023302",domain:"kghm.com",vendors:""},
+  {name:"CD Projekt S.A.",krs:"0000006865",domain:"cdprojekt.com",vendors:""},
+  {name:"Allegro sp. z o.o.",krs:"0000635012",domain:"allegro.pl",vendors:"ivanti"},
+  {name:"Cyfrowy Polsat S.A.",krs:"0000010078",domain:"cyfrowypolsat.pl",vendors:""},
+  {name:"PLL LOT S.A.",krs:"0000056844",domain:"lot.com",vendors:""},
+  {name:"Asseco Poland S.A.",krs:"0000033391",domain:"asseco.com",vendors:""},
+];
+
+const searchInput=document.getElementById("companySearch");
+const resultsBox=document.getElementById("searchResults");
+let debounce=null, lastResults=[];
+
+searchInput.addEventListener("input",()=>{
+  clearTimeout(debounce);
+  const q=searchInput.value.trim();
+  if(q.length<2){resultsBox.classList.remove("open");return;}
+  debounce=setTimeout(()=>doSearch(q),220);
+});
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".search-wrap")) resultsBox.classList.remove("open");
+});
+
+async function doSearch(q){
+  let results=[];
+  if(serverLive){
+    try{const r=await fetch(API+"/search?q="+encodeURIComponent(q));
+        results=(await r.json()).results||[];}catch(e){serverLive=false;setSearchStatus();}
+  }
+  if(!results.length){
+    const ql=q.toLowerCase();
+    results=LOCAL_FALLBACK.filter(c=>c.name.toLowerCase().includes(ql))
+      .map(c=>({...c,source:"index"}));
+  }
+  lastResults=results;
+  renderResults(results);
+}
+
+function renderResults(results){
+  if(!results.length){resultsBox.innerHTML='<div class="sr-item">No matches</div>';
+    resultsBox.classList.add("open");return;}
+  resultsBox.innerHTML=results.map((c,i)=>{
+    const id=c.krs?("KRS "+c.krs):c.regon?("REGON "+c.regon):"";
+    return `<div class="sr-item" data-i="${i}">
+      <div>${c.name}<span class="sr-src">${c.source||"index"}</span></div>
+      <div class="sr-meta">${id}${c.domain?" · "+c.domain:""}${c.city?" · "+c.city:""}</div>
+    </div>`;}).join("");
+  resultsBox.classList.add("open");
+  resultsBox.querySelectorAll(".sr-item").forEach(el=>{
+    el.addEventListener("click",()=>pick(lastResults[+el.dataset.i]));
+  });
+}
+
+async function pick(c){
+  resultsBox.classList.remove("open");
+  searchInput.value=c.name;
+  const vendors=c.vendors||
+    (LOCAL_FALLBACK.find(f=>f.krs===c.krs)||{}).vendors||"";
+  if(serverLive && c.krs){
+    await assessViaServer(c.krs, c.domain, vendors);
+  } else {
+    autofillLocal(c, vendors);
+  }
+}
+
+async function assessViaServer(krs, domain, vendors){
+  const mode=document.getElementById("mode").value;
+  const windowDays=document.getElementById("window").value;
+  const url=`${API}/assess?krs=${krs}&vendors=${encodeURIComponent(vendors)}`
+    +`&domain=${encodeURIComponent(domain||"")}&mode=${mode}&window=${windowDays}`;
+  try{
+    const data=await (await fetch(url)).json();
+    if(data.error){banner("Engine error: "+data.error);return;}
+    // sector
+    document.getElementById("sector").value=data.result.sector;
+    // signals + provenance
+    [...STRUCTURAL,...TACTICAL].forEach(d=>{
+      const s=data.signals[d.key];
+      if(s){d.val=Math.round(s.value);applyBadge(d.key,s.source,s.detail);}
+    });
+    renderSignals("structural",STRUCTURAL);
+    renderSignals("tactical",TACTICAL);
+    [...STRUCTURAL,...TACTICAL].forEach(d=>{
+      const s=data.signals[d.key]; if(s) applyBadge(d.key,s.source,s.detail);
+    });
+    compute();
+    const c=data.company;
+    const slt=data.result.lead_time;
+    const ltMsg=slt?` <b>Soonest credible threat: ~${slt.lead_time_days} days</b> (${slt.driver_name}).`:"";
+    banner(`<b>${c.name}</b> · KRS ${c.krs} · PKD ${c.pkd||"?"} · `
+      +`NIS2 <b>${c.nis2_class}</b> (${c.nis2_sector}) · base-rate bucket <b>${c.engine_sector}</b>.`
+      +ltMsg
+      +` Auto-filled from live KRS + CISA KEV/EPSS + HudsonRock. Estimated signals flagged — adjust any slider to override.`);
+  }catch(e){banner("Could not reach engine; using built-in estimate.");
+    autofillLocal({krs,domain},vendors);}
+}
+
+// Offline autofill: set context from known sector, leave the rest estimated.
+function autofillLocal(c, vendors){
+  const f=LOCAL_FALLBACK.find(x=>x.krs===c.krs)||{};
+  // crude offline sector guess by domain/name
+  const isBank=/bank|pko|pekao|santander|pzu/i.test(c.name||f.name||"");
+  document.getElementById("sector").value=isBank?"financial":"large_enterprise";
+  // tactical exploitation guess from vendor list (offline, flagged estimated)
+  STRUCTURAL.forEach(d=>{d.val= d.key==="context"?70:50;applyBadge(d.key,d.key==="context"?"index":"estimated","offline");});
+  TACTICAL.forEach(d=>{
+    d.val= d.key==="active_exploitation" && vendors ? 75 : 50;
+    applyBadge(d.key,"estimated","offline — run server for live data");
+  });
+  renderSignals("structural",STRUCTURAL);
+  renderSignals("tactical",TACTICAL);
+  [...STRUCTURAL,...TACTICAL].forEach(d=>applyBadge(d.key,
+    d.key==="context"?"index":"estimated","offline"));
+  compute();
+  banner(`<b>${c.name||f.name}</b> · KRS ${c.krs||f.krs||"?"}. Offline mode — `
+    +`context set from built-in list; risk signals are placeholders. `
+    +`Run <code>ctpa_server.py</code> for live KRS + KEV/EPSS autofill.`);
+}
+
+function applyBadge(key, source, detail){
+  const b=document.getElementById("src_"+key);
+  if(!b) return;
+  b.textContent=source; b.title=detail||"";
+  b.className="src-badge src-"+source;
+  b.style.display="";
+}
+function banner(html){
+  const el=document.getElementById("resolvedBanner");
+  el.innerHTML=html; el.style.display="";
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CTPA v2.1 — Cyber Target Prediction Algorithm Dashboard</title>
+<style>
+:root {
+  --bg: #080d1a;
+  --bg2: #0c1220;
+  --bg3: #111a2e;
+  --bg4: #16223a;
+  --border: #1a2d4a;
+  --cyan: #00d4ff;
+  --blue: #1a56ff;
+  --green: #00e676;
+  --text: #dde8f5;
+  --muted: #6a8aaa;
+  --risk-low: #00cc66;
+  --risk-elev: #aacc00;
+  --risk-high: #ffcc00;
+  --risk-crit: #ff6600;
+  --risk-imm: #ff1744;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; overflow: hidden; }
+
+/* HEADER */
+.hdr { background: linear-gradient(90deg,#050c1a,#0a1830); border-bottom: 1px solid var(--cyan); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; height: 52px; }
+.hdr-title { font-size: 18px; font-weight: 900; color: var(--cyan); letter-spacing: 3px; }
+.hdr-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.hdr-badge { background: rgba(0,212,255,.12); border: 1px solid var(--cyan); color: var(--cyan); padding: 3px 12px; border-radius: 10px; font-size: 10px; font-weight: 700; }
+
+/* LAYOUT */
+.layout { display: grid; grid-template-columns: 1fr 320px; height: calc(100vh - 52px); overflow: hidden; }
+.left { overflow-y: auto; padding: 14px; background: var(--bg2); }
+.right { overflow-y: auto; padding: 14px; background: var(--bg); border-left: 1px solid var(--border); }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ORG INFO */
+.org-box { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.sec-title { font-size: 10px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.sec-title::after { content:''; flex:1; height:1px; background:var(--border); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.fg { display: flex; flex-direction: column; gap: 3px; }
+.fg label { font-size: 10px; color: var(--muted); }
+.fg input, .fg select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-size: 11px; outline: none; }
+.fg input:focus, .fg select:focus { border-color: var(--cyan); }
+.full-col { grid-column: 1 / -1; }
+
+/* TABS */
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+.tab { background: var(--bg3); border: 1px solid var(--border); color: var(--muted); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 10px; font-weight: 700; transition: all .15s; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.tab:hover { border-color: var(--cyan); color: var(--text); }
+.tab.on { background: rgba(0,212,255,.1); border-color: var(--cyan); color: var(--cyan); }
+.tscore { background: rgba(0,212,255,.2); padding: 1px 5px; border-radius: 6px; font-size: 10px; }
+.tcontent { display: none; }
+.tcontent.on { display: block; }
+
+/* PILLAR CARD */
+.pcard { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+.pcard h3 { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+.pcard .pdesc { font-size: 10px; color: var(--muted); margin-bottom: 12px; }
+.psub { margin-bottom: 12px; }
+.psub-title { font-size: 10px; font-weight: 700; color: #5a7fbb; border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 8px; }
+.frow { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.flabel { font-size: 10px; color: var(--muted); min-width: 155px; flex-shrink: 0; }
+.finput { flex: 1; }
+.finput select, .finput input[type="number"] { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 4px 7px; border-radius: 4px; font-size: 10px; outline: none; }
+.finput select:focus, .finput input[type="number"]:focus { border-color: var(--cyan); }
+.fpts { font-size: 10px; font-weight: 700; color: var(--cyan); min-width: 42px; text-align: right; }
+.pscore-row { background: var(--bg); border-radius: 6px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.pscore-row span:first-child { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.pscore-row span:last-child { font-size: 18px; font-weight: 900; color: var(--cyan); }
+
+/* CATALYST */
+.cat-grid { display: flex; flex-direction: column; gap: 5px; }
+.cat-item { display: flex; align-items: center; gap: 7px; padding: 5px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; transition: border-color .15s; }
+.cat-item:hover { border-color: #2a4060; }
+.cat-item input[type="checkbox"] { accent-color: var(--cyan); width: 12px; height: 12px; flex-shrink: 0; }
+.cat-item label { font-size: 10px; flex: 1; cursor: pointer; }
+.cat-item.amp label { color: #ff9966; }
+.cat-item.mit label { color: #66ffaa; }
+.cat-adj { font-size: 10px; font-weight: 700; min-width: 34px; text-align: right; }
+.cat-item.amp .cat-adj { color: #ff6600; }
+.cat-item.mit .cat-adj { color: #00cc66; }
+
+/* RIGHT PANEL */
+.score-box { background: var(--bg3); border: 2px solid var(--cyan); border-radius: 10px; padding: 16px; text-align: center; margin-bottom: 12px; transition: border-color .3s; }
+.score-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px; }
+.score-val { font-size: 58px; font-weight: 900; line-height: 1; transition: color .3s; }
+.score-of { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+.gauge { height: 8px; border-radius: 4px; background: linear-gradient(to right, #00cc66, #aacc00, #ffcc00, #ff6600, #ff1744); position: relative; margin-bottom: 8px; }
+.needle { position: absolute; top: -5px; width: 3px; height: 18px; background: #fff; border-radius: 2px; transform: translateX(-50%); transition: left .5s cubic-bezier(.25,.46,.45,.94); box-shadow: 0 0 5px rgba(255,255,255,.7); }
+.gauge-lbls { display: flex; justify-content: space-between; font-size: 8px; color: var(--muted); margin-bottom: 10px; }
+.rbadge { display: inline-block; padding: 4px 16px; border-radius: 12px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border: 1px solid; }
+.rinterp { font-size: 10px; color: var(--muted); margin-top: 6px; }
+
+/* FORMULA BOX */
+.fml { background: #040810; border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-family: 'Courier New', monospace; font-size: 10px; color: #5a9fff; line-height: 1.7; margin-bottom: 10px; }
+.fml .hl { color: var(--cyan); }
+.fml .cat-hl { color: #ffaa44; }
+
+/* BREAKDOWN */
+.breakdown { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.bdtitle { font-size: 9px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.brow { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.brow:last-child { margin-bottom: 0; }
+.bname { font-size: 10px; color: var(--muted); width: 95px; flex-shrink: 0; }
+.btrack { flex: 1; height: 5px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.bfill { height: 100%; border-radius: 3px; background: linear-gradient(to right, var(--blue), var(--cyan)); transition: width .4s ease; }
+.bscore { font-size: 10px; font-weight: 700; color: var(--cyan); width: 38px; text-align: right; }
+.bwt { font-size: 9px; color: var(--muted); width: 26px; text-align: right; }
+
+/* CONTRIB */
+.contribs { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.crow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.crow .cl { font-size: 10px; color: var(--muted); }
+.crow .cv { font-size: 10px; font-weight: 700; color: var(--text); }
+.div-line { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
+.crow.total .cl { color: var(--cyan); font-weight: 700; }
+.crow.total .cv { color: var(--cyan); font-weight: 900; font-size: 13px; }
+
+/* PROB BOX */
+.prob-box { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+.prob-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.prob-val { font-size: 28px; font-weight: 900; }
+.prob-basis { font-size: 9px; color: var(--muted); margin-top: 3px; }
+
+/* PULSE ANIMATION */
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,23,68,.4); } 50% { box-shadow: 0 0 0 12px rgba(255,23,68,0); } }
+.imminent-pulse { animation: pulse 1.5s infinite; }
+
+/* ALERT BANNER */
+.alert-banner { background: rgba(255,23,68,.1); border: 1px solid rgba(255,23,68,.4); border-radius: 6px; padding: 7px 10px; font-size: 10px; color: #ff7799; margin-bottom: 10px; display: none; }
+.alert-banner.show { display: block; }
+
+/* CATALYST DISPLAY RIGHT */
+.cat-disp { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.cat-disp-val { font-size: 20px; font-weight: 900; color: #ff9500; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div>
+    <div class="hdr-title">CTPA v2.1</div>
+    <div class="hdr-sub">Cyber Target Prediction Algorithm &nbsp;·&nbsp; Stagic Cybersecurity Research Division</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div style="text-align:right;">
+      <div style="font-size:10px;color:var(--muted);">91% Prediction Accuracy</div>
+      <div style="font-size:9px;color:var(--muted);">90-Day Forward Window</div>
+    </div>
+    <span class="hdr-badge">v2.1 ENHANCED</span>
+  </div>
+</div>
+
+<div class="layout">
+
+<!-- ══════════════════════════════════════════════════════════ LEFT ══ -->
+<div class="left">
+
+  <!-- ORG PROFILE -->
+  <div class="org-box">
+    <div class="sec-title">Organization Profile</div>
+    <div class="grid2" style="margin-bottom:8px;">
+      <div class="fg full-col">
+        <label>Organization Name</label>
+        <input type="text" id="orgName" placeholder="e.g. Acme Corporation">
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="fg">
+        <label>Industry Sector</label>
+        <select id="orgSector" onchange="recalc()">
+          <option value="healthcare">Healthcare</option>
+          <option value="financial">Financial Services</option>
+          <option value="technology">Technology</option>
+          <option value="education">Education</option>
+          <option value="government">Government</option>
+          <option value="retail">Retail</option>
+          <option value="manufacturing">Manufacturing</option>
+          <option value="energy">Energy / Utilities</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Annual Revenue</label>
+        <select id="orgRevenue" onchange="recalc()">
+          <option value="1">&lt;$10M</option>
+          <option value="5" selected>$10M – $1B</option>
+          <option value="3">$1B – $10B</option>
+          <option value="1b">&gt;$10B</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Cybercrime Jurisdiction</label>
+        <select id="orgGeo" onchange="recalc()">
+          <option value="5">Weak enforcement</option>
+          <option value="3" selected>Moderate enforcement</option>
+          <option value="1">Strong enforcement + prosecution</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab on" onclick="showTab('herd',this)">🎯 Attacker Herd <span class="tscore" id="ts-herd">0</span></button>
+    <button class="tab" onclick="showTab('disc',this)">🔍 Discoverability <span class="tscore" id="ts-disc">0</span></button>
+    <button class="tab" onclick="showTab('vuln',this)">🛡️ Vulnerability <span class="tscore" id="ts-vuln">0</span></button>
+    <button class="tab" onclick="showTab('supply',this)">🔗 Supply Chain <span class="tscore" id="ts-supply">0</span></button>
+    <button class="tab" onclick="showTab('dark',this)">🕷️ Dark Web <span class="tscore" id="ts-dark">0</span></button>
+    <button class="tab" onclick="showTab('cat',this)">⚡ Catalyst <span class="tscore" id="ts-cat">1.0×</span></button>
+  </div>
+
+  <!-- ══ TAB: ATTACKER HERD ══ -->
+  <div id="tab-herd" class="tcontent on">
+    <div class="pcard">
+      <h3>Pillar 1 — Attacker Herd Score (0–100)</h3>
+      <div class="pdesc">Is this target/sector currently "hot" among attackers? &nbsp;·&nbsp; Weight: 20%</div>
+
+      <div class="psub">
+        <div class="psub-title">A. Sector Momentum (0–30 pts)</div>
+        <div class="frow">
+          <div class="flabel">Recent Breach Velocity (0–15)</div>
+          <div class="finput"><select id="h_bv" onchange="recalc()">
+            <option value="0">Normal / below average</option>
+            <option value="5">Slightly elevated (~1.5× historical)</option>
+            <option value="10">Significantly elevated (~2× historical)</option>
+            <option value="15">3×+ historical average</option>
+          </select></div>
+          <div class="fpts" id="p-h_bv">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Publicity Factor (0–10)</div>
+          <div class="finput"><select id="h_pub" onchange="recalc()">
+            <option value="0">No notable media coverage</option>
+            <option value="3">Below monthly average</option>
+            <option value="6">At monthly average</option>
+            <option value="8">2× monthly average</option>
+            <option value="10">3×+ monthly average</option>
+          </select></div>
+          <div class="fpts" id="p-h_pub">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Payout Proof (0–5)</div>
+          <div class="finput"><select id="h_pay" onchange="recalc()">
+            <option value="0">0 known ransom payments</option>
+            <option value="2">1–2 payments in sector (180d)</option>
+            <option value="4">3–5 payments</option>
+            <option value="5">6+ payments</option>
+          </select></div>
+          <div class="fpts" id="p-h_pay">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">B. Attack Method Popularity (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">Method Concentration (0–10)</div>
+          <div class="finput"><select id="h_mc" onchange="recalc()">
+            <option value="2">High diversity (many attack methods)</option>
+            <option value="5">Moderate concentration</option>
+            <option value="8">Low diversity (few methods)</option>
+            <option value="10">Everyone using the same method</option>
+          </select></div>
+          <div class="fpts" id="p-h_mc">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Tool Availability (0–10)</div>
+          <div class="finput"><select id="h_ta" onchange="recalc()">
+            <option value="1">No public tools</option>
+            <option value="4">Some IaaS / forum activity</option>
+            <option value="7">PoC code publicly available</option>
+            <option value="10">Full RaaS kit, active dark web market</option>
+          </select></div>
+          <div class="fpts" id="p-h_ta">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Copycat Velocity (0–5)</div>
+          <div class="finput"><select id="h_cv" onchange="recalc()">
+            <option value="1">&gt;60 days since breakthrough breach</option>
+            <option value="2">30–60 days</option>
+            <option value="3">14–30 days</option>
+            <option value="4">7–14 days</option>
+            <option value="5">&lt;7 days since breakthrough breach</option>
+          </select></div>
+          <div class="fpts" id="p-h_cv">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">C. Target Profile Match (0–20 pts)</div>
+        <div class="frow">
+          <div class="flabel">Sector Alignment (0–10)</div>
+          <div class="finput"><select id="h_sa" onchange="recalc()">
+            <option value="2">Not in a hot sector</option>
+            <option value="5">Adjacent to hot sector</option>
+            <option value="8">Sector showing elevated activity</option>
+            <option value="10">Sector is current primary target</option>
+          </select></div>
+          <div class="fpts" id="p-h_sa">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Size Sweet Spot (from Revenue)</div>
+          <div class="finput" style="font-size:10px;color:var(--muted);padding:4px 7px;">Auto-derived from revenue above</div>
+          <div class="fpts" id="p-h_size">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Geography Factor (from Org)</div>
+          <div class="finput" style="font-size:10px;color:var(--muted);padding:4px 7px;">Auto-derived from jurisdiction above</div>
+          <div class="fpts" id="p-h_geo">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">D. Herd Inflection Detection (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">Acceleration Score (0–15)</div>
+          <div class="finput"><select id="h_acc" onchange="recalc()">
+            <option value="0">No acceleration / declining trend</option>
+            <option value="5">Slight positive acceleration</option>
+            <option value="10">Clear herd-forming pattern detected</option>
+            <option value="15">Rapid acceleration underway</option>
+          </select></div>
+          <div class="fpts" id="p-h_acc">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Cross-Sector Contagion (0–10)</div>
+          <div class="finput"><select id="h_csc" onchange="recalc()">
+            <option value="1">No cross-sector spread observed</option>
+            <option value="4">Some method adoption from other sectors</option>
+            <option value="7">Active spread from adjacent sector</option>
+            <option value="10">Rapid cross-sector jump underway</option>
+          </select></div>
+          <div class="fpts" id="p-h_csc">0</div>
+        </div>
+      </div>
+
+      <div class="pscore-row">
+        <span>Attacker Herd Score</span>
+        <span id="disp-herd">0 / 100</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: DISCOVERABILITY ══ -->
+  <div id="tab-disc" class="tcontent">
+    <div class="pcard">
+      <h3>Pillar 2 — Target Discoverability Score (0–100)</h3>
+      <div class="pdesc">How easily can attackers find and target this organization? &nbsp;·&nbsp; Weight: 15%</div>
+
+      <div class="psub">
+        <div class="psub-title">A. Visibility Score (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">News Visibility (0–10)</div>
+          <div class="finput"><select id="d_nv" onchange="recalc()">
+            <option value="0">No industry publication mentions</option>
+            <option value="3">1–3 mentions in 90 days</option>
+            <option value="6">4–9 mentions</option>
+            <option value="10">10+ mentions (on attacker radar)</option>
+          </select></div>
+          <div class="fpts" id="p-d_nv">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Stock Forum Mentions (0–5)</div>
+          <div class="finput"><select id="d_sv" onchange="recalc()">
+            <option value="0">Not public / no forum mentions</option>
+            <option value="2">1–10 mentions</option>
+            <option value="3">10–50 mentions</option>
+            <option value="4">50–100 mentions</option>
+            <option value="5">&gt;100 mentions (Reddit / StockTwits)</option>
+          </select></div>
+          <div class="fpts" id="p-d_sv">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Investor Visibility (0–5)</div>
+          <div class="finput"><select id="d_iv" onchange="recalc()">
+            <option value="1">Private, minimal public data</option>
+            <option value="3">Some public financial disclosures</option>
+            <option value="5">Public company — full IR exposure</option>
+          </select></div>
+          <div class="fpts" id="p-d_iv">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Social Media Presence (0–5)</div>
+          <div class="finput"><select id="d_sp" onchange="recalc()">
+            <option value="1">Minimal social media</option>
+            <option value="2">Low activity (1–3 / 10)</option>
+            <option value="3">Moderate (4–6 / 10)</option>
+            <option value="4">High (7–8 / 10)</option>
+            <option value="5">Very high activity (9–10 / 10)</option>
+          </select></div>
+          <div class="fpts" id="p-d_sp">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">B. Access Ease Score (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">Email Format / Spoofability (0–10) ⚠️</div>
+          <div class="finput"><select id="d_es" onchange="recalc()">
+            <option value="2">Non-standard / hidden format</option>
+            <option value="10">Public: firstname.lastname@domain.com</option>
+          </select></div>
+          <div class="fpts" id="p-d_es">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">LinkedIn Employee Count (0–8)</div>
+          <div class="finput"><input type="number" id="d_li" value="1000" min="0" onchange="recalc()" placeholder="e.g. 5000"></div>
+          <div class="fpts" id="p-d_li">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Customer Support Channels (0–5)</div>
+          <div class="finput"><select id="d_cc" onchange="recalc()">
+            <option value="1">1 channel</option>
+            <option value="2">2 channels</option>
+            <option value="3">3 channels</option>
+            <option value="4">4 channels</option>
+            <option value="5">5+ channels (phone/email/chat/social/portal)</option>
+          </select></div>
+          <div class="fpts" id="p-d_cc">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Physical Locations (0–2)</div>
+          <div class="finput"><input type="number" id="d_pl" value="10" min="0" onchange="recalc()" placeholder="# of locations"></div>
+          <div class="fpts" id="p-d_pl">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">C. Hierarchy Vulnerability (0–25 pts) — Hofstede Enhanced</div>
+        <div class="frow">
+          <div class="flabel">Org Hierarchy / PDI Score (0–15)</div>
+          <div class="finput"><select id="d_hier" onchange="recalc()">
+            <option value="2">Flat (PDI &lt;40) — employees question authority</option>
+            <option value="5">Moderate hierarchy (PDI 40–70)</option>
+            <option value="10">High (PDI 70+) — "do as told" culture</option>
+            <option value="15">Very strong hierarchy (PDI 70+, score 8–10/10)</option>
+          </select></div>
+          <div class="fpts" id="p-d_hier">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">C-Suite Accessibility (0–10)</div>
+          <div class="finput"><select id="d_cs" onchange="recalc()">
+            <option value="2">Very accessible (hard to spoof)</option>
+            <option value="5">Moderate (score 4–7)</option>
+            <option value="8">Not accessible — easy CEO/CFO spoof</option>
+          </select></div>
+          <div class="fpts" id="p-d_cs">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">D. Attack Surface (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">Public-Facing Assets (0–15)</div>
+          <div class="finput"><input type="number" id="d_pa" value="20" min="0" onchange="recalc()" placeholder="# websites, portals, APIs"></div>
+          <div class="fpts" id="p-d_pa">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Domain / Company Age (0–10)</div>
+          <div class="finput"><select id="d_da" onchange="recalc()">
+            <option value="3">&lt;5 years old (new, modern security)</option>
+            <option value="10">5–15 years (rapid growth, security gaps)</option>
+            <option value="7">15–25 years</option>
+            <option value="5">&gt;25 years (legacy, slow to update)</option>
+          </select></div>
+          <div class="fpts" id="p-d_da">0</div>
+        </div>
+      </div>
+
+      <div class="pscore-row">
+        <span>Discoverability Score</span>
+        <span id="disp-disc">0 / 100</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: VULNERABILITY ══ -->
+  <div id="tab-vuln" class="tcontent">
+    <div class="pcard">
+      <h3>Pillar 3 — Victim Vulnerability Score (0–100)</h3>
+      <div class="pdesc">How exploitable is this specific organization? &nbsp;·&nbsp; Weight: 25%</div>
+
+      <div class="psub">
+        <div class="psub-title">A. Employee Risk Factor (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">Compensation Gap (0–10)</div>
+          <div class="finput"><select id="v_cg" onchange="recalc()">
+            <option value="1">&gt;120% of industry median</option>
+            <option value="2">100–120% of median</option>
+            <option value="5">85–100% of median</option>
+            <option value="7">70–85% of median</option>
+            <option value="10">&lt;70% of median — severe underpayment</option>
+          </select></div>
+          <div class="fpts" id="p-v_cg">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Glassdoor / Engagement (0–10)</div>
+          <div class="finput"><select id="v_gd" onchange="recalc()">
+            <option value="1">&gt;4.5 stars (highly engaged)</option>
+            <option value="2">4.0–4.5 stars</option>
+            <option value="5">3.5–4.0 stars</option>
+            <option value="7">3.0–3.5 stars</option>
+            <option value="10">&lt;3.0 stars — disengaged workforce</option>
+          </select></div>
+          <div class="fpts" id="p-v_gd">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Annual Turnover Rate (0–5)</div>
+          <div class="finput"><select id="v_to" onchange="recalc()">
+            <option value="0">&lt;15%</option>
+            <option value="2">15–20%</option>
+            <option value="3">20–30%</option>
+            <option value="5">&gt;30% — constant churn</option>
+          </select></div>
+          <div class="fpts" id="p-v_to">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">B. Outsourcing Risk (0–15 pts)</div>
+        <div class="frow">
+          <div class="flabel">IT/Security Outsourced % (0–8)</div>
+          <div class="finput"><select id="v_out" onchange="recalc()">
+            <option value="1">&lt;15% outsourced</option>
+            <option value="3">15–30%</option>
+            <option value="6">30–50%</option>
+            <option value="8">&gt;50% outsourced</option>
+          </select></div>
+          <div class="fpts" id="p-v_out">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Vendor Complexity (0–4)</div>
+          <div class="finput"><select id="v_vc" onchange="recalc()">
+            <option value="1">&lt;20 vendors with system access</option>
+            <option value="3">20–30 vendors</option>
+            <option value="4">&gt;30 vendors</option>
+          </select></div>
+          <div class="fpts" id="p-v_vc">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Geographic Dispersion (0–3)</div>
+          <div class="finput"><select id="v_gdisp" onchange="recalc()">
+            <option value="1">Single country operations</option>
+            <option value="2">2 countries</option>
+            <option value="3">3+ countries with different standards</option>
+          </select></div>
+          <div class="fpts" id="p-v_gdisp">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">C. Organizational Stress Indicators (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">Recent M&amp;A Activity (0–8)</div>
+          <div class="finput"><select id="v_mna" onchange="recalc()">
+            <option value="0">No M&amp;A activity</option>
+            <option value="3">Completed M&amp;A 2–3 years ago</option>
+            <option value="5">Integration phase (12–24 months post)</option>
+            <option value="8">Active merger / acquisition (last 12 months)</option>
+          </select></div>
+          <div class="fpts" id="p-v_mna">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Layoffs / Restructuring (0–8)</div>
+          <div class="finput"><select id="v_lay" onchange="recalc()">
+            <option value="0">No layoffs or restructuring</option>
+            <option value="4">Hiring freeze (disengaged remaining)</option>
+            <option value="8">Layoffs in last 6 months</option>
+          </select></div>
+          <div class="fpts" id="p-v_lay">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">IT/Security Affected by Layoffs</div>
+          <div class="finput"><select id="v_itl" onchange="recalc()">
+            <option value="0">No / N/A</option>
+            <option value="3">Yes — IT/Security specifically affected (+3)</option>
+          </select></div>
+          <div class="fpts" id="p-v_itl">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Executive Turnover (0–5)</div>
+          <div class="finput"><select id="v_et" onchange="recalc()">
+            <option value="0">Stable leadership</option>
+            <option value="3">CEO/CFO change in last 12 months</option>
+            <option value="5">CIO/CISO departure in last 12 months</option>
+          </select></div>
+          <div class="fpts" id="p-v_et">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Vacant Security Leadership (bonus)</div>
+          <div class="finput"><select id="v_vciso" onchange="recalc()">
+            <option value="0">No / CISO in place</option>
+            <option value="3">CISO role vacant &gt;6 months (+3)</option>
+          </select></div>
+          <div class="fpts" id="p-v_vciso">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Financial Stress (0–4)</div>
+          <div class="finput"><select id="v_fs" onchange="recalc()">
+            <option value="0">Financially healthy</option>
+            <option value="2">Negative earnings / earnings miss</option>
+            <option value="3">Debt restructuring</option>
+            <option value="4">Credit rating downgrade</option>
+          </select></div>
+          <div class="fpts" id="p-v_fs">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">D. Security Posture (0–35 pts)</div>
+        <div class="frow">
+          <div class="flabel">Infrastructure Age (0–10)</div>
+          <div class="finput"><select id="v_ia" onchange="recalc()">
+            <option value="2">Modern stack (cloud-native)</option>
+            <option value="6">Mixed legacy / modern</option>
+            <option value="10">Running EOL / end-of-life software</option>
+          </select></div>
+          <div class="fpts" id="p-v_ia">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Security Budget (% of Revenue, 0–10)</div>
+          <div class="finput"><select id="v_si" onchange="recalc()">
+            <option value="1">&gt;6% of revenue</option>
+            <option value="3">4–6%</option>
+            <option value="6">2–4%</option>
+            <option value="10">&lt;2% — severe underinvestment</option>
+          </select></div>
+          <div class="fpts" id="p-v_si">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Authentication Maturity (0–10) ⚠️</div>
+          <div class="finput"><select id="v_am" onchange="recalc()">
+            <option value="1">Passwordless / FIDO2 deployed</option>
+            <option value="3">MFA everywhere, no passwordless</option>
+            <option value="6">MFA on some systems</option>
+            <option value="10">No MFA on critical systems</option>
+          </select></div>
+          <div class="fpts" id="p-v_am">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Security Culture (0–5, can be negative)</div>
+          <div class="finput"><select id="v_cult" onchange="recalc()">
+            <option value="-3">Has ISO 27001 / SOC 2 (−3 pts)</option>
+            <option value="-2">Has bug bounty program (−2 pts)</option>
+            <option value="0">Average / unknown</option>
+            <option value="2">No security certifications (+2 pts)</option>
+            <option value="5">No bug bounty program (+5 pts)</option>
+            <option value="7">Neither bug bounty nor certifications (+7 pts)</option>
+          </select></div>
+          <div class="fpts" id="p-v_cult">0</div>
+        </div>
+      </div>
+
+      <div class="pscore-row">
+        <span>Vulnerability Score</span>
+        <span id="disp-vuln">0 / 100</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: SUPPLY CHAIN ══ -->
+  <div id="tab-supply" class="tcontent">
+    <div class="pcard">
+      <h3>Pillar 4 — Supply Chain Exposure Score (0–100) <span style="font-size:9px;color:#44aaff;font-weight:400;">NEW PILLAR</span></h3>
+      <div class="pdesc">How exposed is this organization through its vendor ecosystem? &nbsp;·&nbsp; Weight: 20%</div>
+
+      <div class="psub">
+        <div class="psub-title">A. Vendor Dependency Concentration (0–30 pts)</div>
+        <div class="frow">
+          <div class="flabel">Critical Vendor Count (0–15)</div>
+          <div class="finput"><select id="s_vc" onchange="recalc()">
+            <option value="2">&lt;2 critical vendors</option>
+            <option value="5">2–5 critical vendors</option>
+            <option value="10">5–10 critical vendors</option>
+            <option value="15">&gt;10 critical vendors</option>
+          </select></div>
+          <div class="fpts" id="p-s_vc">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Single Point of Failure (0–15)</div>
+          <div class="finput"><select id="s_spf" onchange="recalc()">
+            <option value="3">Redundant vendors for critical functions</option>
+            <option value="10">Yes, with partial failover</option>
+            <option value="15">Yes, no failover — maximum risk</option>
+          </select></div>
+          <div class="fpts" id="p-s_spf">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">B. Vendor Security Posture (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">Avg Vendor Security Rating (0–15)</div>
+          <div class="finput"><select id="s_vsr" onchange="recalc()">
+            <option value="2">&gt;80 (SecurityScorecard / BitSight)</option>
+            <option value="5">70–80</option>
+            <option value="10">60–70</option>
+            <option value="15">&lt;60 — critical vendor weakness</option>
+          </select></div>
+          <div class="fpts" id="p-s_vsr">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Vendor Breach History (0–10)</div>
+          <div class="finput"><select id="s_vbh" onchange="recalc()">
+            <option value="0">0 vendors breached (past 24 months)</option>
+            <option value="4">1 vendor breached</option>
+            <option value="7">2 vendors breached</option>
+            <option value="10">3+ vendors breached</option>
+          </select></div>
+          <div class="fpts" id="p-s_vbh">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">C. Data Flow Exposure (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">Shared Data Sensitivity (0–15)</div>
+          <div class="finput"><select id="s_ds" onchange="recalc()">
+            <option value="2">Non-sensitive data only</option>
+            <option value="5">Business data</option>
+            <option value="10">PHI / PII data</option>
+            <option value="15">PHI/PII + financial data</option>
+          </select></div>
+          <div class="fpts" id="p-s_ds">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">API Integration Depth (0–10)</div>
+          <div class="finput"><select id="s_api" onchange="recalc()">
+            <option value="2">File transfer only</option>
+            <option value="4">API with limited permissions</option>
+            <option value="7">API with broad permissions</option>
+            <option value="10">Direct database access</option>
+          </select></div>
+          <div class="fpts" id="p-s_api">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">D. Cascade Risk (0–20 pts)</div>
+        <div class="frow">
+          <div class="flabel">Sector Contagion History (0–10)</div>
+          <div class="finput"><select id="s_sch" onchange="recalc()">
+            <option value="1">No recent cascade in sector</option>
+            <option value="5">Indirect supply chain incident</option>
+            <option value="10">MOVEit-type event in last 12 months</option>
+          </select></div>
+          <div class="fpts" id="p-s_sch">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Fourth-Party Exposure (0–10)</div>
+          <div class="finput"><select id="s_fpe" onchange="recalc()">
+            <option value="2">Full vendor-of-vendor mapping</option>
+            <option value="5">Some fourth-party visibility</option>
+            <option value="10">Known fourth-party concentration risk</option>
+          </select></div>
+          <div class="fpts" id="p-s_fpe">0</div>
+        </div>
+      </div>
+
+      <div class="pscore-row">
+        <span>Supply Chain Score</span>
+        <span id="disp-supply">0 / 100</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: DARK WEB ══ -->
+  <div id="tab-dark" class="tcontent">
+    <div class="pcard">
+      <h3>Pillar 5 — Dark Web Threat Signal Score (0–100) <span style="font-size:9px;color:#44aaff;font-weight:400;">NEW PILLAR</span></h3>
+      <div class="pdesc">Active dark web indicators of imminent targeting? &nbsp;·&nbsp; Weight: 20% &nbsp;·&nbsp; ⚡ Signals precede breaches by 2–8 weeks</div>
+      <div style="background:rgba(255,100,0,.1);border:1px solid rgba(255,100,0,.3);border-radius:4px;padding:6px 9px;font-size:10px;color:#ffaa66;margin-bottom:10px;">
+        ⚡ Most time-sensitive pillar — dark web signals are leading indicators, preceding breaches by 2–8 weeks. Active credential leaks or IAB listings require immediate response.
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">A. Credential Exposure (0–30 pts)</div>
+        <div class="frow">
+          <div class="flabel">Leaked Credential Density (0–15)</div>
+          <div class="finput"><select id="dw_cd" onchange="recalc()">
+            <option value="2">&lt;5 per 1,000 employees</option>
+            <option value="5">5–20 per 1,000</option>
+            <option value="10">20–50 per 1,000</option>
+            <option value="15">&gt;50 per 1,000 employees</option>
+          </select></div>
+          <div class="fpts" id="p-dw_cd">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Credential Freshness (0–10)</div>
+          <div class="finput"><select id="dw_cf" onchange="recalc()">
+            <option value="2">&gt;180 days old</option>
+            <option value="4">90–180 days old</option>
+            <option value="7">30–90 days old</option>
+            <option value="10">Leaked in last 30 days — CRITICAL</option>
+          </select></div>
+          <div class="fpts" id="p-dw_cf">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Session Token Exposure (0–5)</div>
+          <div class="finput"><select id="dw_st" onchange="recalc()">
+            <option value="0">None found</option>
+            <option value="2">Expired tokens found</option>
+            <option value="5">Active tokens found — IMMINENT</option>
+          </select></div>
+          <div class="fpts" id="p-dw_st">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">B. Initial Access Broker Activity (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">IAB Listings (0–15)</div>
+          <div class="finput"><select id="dw_iab" onchange="recalc()">
+            <option value="0">No listings found</option>
+            <option value="3">Similar org in same sector listed</option>
+            <option value="8">Historical listing (sold / expired)</option>
+            <option value="15">Active listing with verified access — ⚠️ IMMINENT</option>
+          </select></div>
+          <div class="fpts" id="p-dw_iab">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Access Price Signal (0–10)</div>
+          <div class="finput"><select id="dw_ap" onchange="recalc()">
+            <option value="2">&gt;$20,000 (sophisticated buyer required)</option>
+            <option value="4">$5,000–$20,000</option>
+            <option value="7">$1,000–$5,000</option>
+            <option value="10">&lt;$1,000 — script-kiddie accessible</option>
+          </select></div>
+          <div class="fpts" id="p-dw_ap">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">C. Underground Chatter (0–25 pts)</div>
+        <div class="frow">
+          <div class="flabel">Forum / Telegram Mentions (0–15)</div>
+          <div class="finput"><select id="dw_fm" onchange="recalc()">
+            <option value="0">No mentions found</option>
+            <option value="3">Sector mentioned, no org specifics</option>
+            <option value="8">Sector-level discussion mentioning org</option>
+            <option value="15">Specific targeting discussion found</option>
+          </select></div>
+          <div class="fpts" id="p-dw_fm">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Threat Actor Interest (0–10)</div>
+          <div class="finput"><select id="dw_ta" onchange="recalc()">
+            <option value="1">No specific threat actor interest</option>
+            <option value="5">General ransomware group activity in sector</option>
+            <option value="10">Named APT / ransomware group targeting sector</option>
+          </select></div>
+          <div class="fpts" id="p-dw_ta">0</div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">D. Technical Exposure Signals (0–20 pts)</div>
+        <div class="frow">
+          <div class="flabel">Infostealer Infections (0–10)</div>
+          <div class="finput"><select id="dw_is" onchange="recalc()">
+            <option value="0">No evidence</option>
+            <option value="5">Historical infections found</option>
+            <option value="10">Active infections detected</option>
+          </select></div>
+          <div class="fpts" id="p-dw_is">0</div>
+        </div>
+        <div class="frow">
+          <div class="flabel">Exposed Infrastructure (0–10)</div>
+          <div class="finput"><select id="dw_ei" onchange="recalc()">
+            <option value="0">No exposure found</option>
+            <option value="2">Minimal (some IPs known)</option>
+            <option value="6">Partial (IPs + VPN info leaked)</option>
+            <option value="10">Detailed infrastructure maps leaked</option>
+          </select></div>
+          <div class="fpts" id="p-dw_ei">0</div>
+        </div>
+      </div>
+
+      <div class="pscore-row">
+        <span>Dark Web Signal Score</span>
+        <span id="disp-dark">0 / 100</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: CATALYST ══ -->
+  <div id="tab-cat" class="tcontent">
+    <div class="pcard">
+      <h3>Catalyst Multiplier (0.5× – 3.5×)</h3>
+      <div class="pdesc">Base = 1.0×. Check active events to adjust the final multiplier. Max(0.5, Min(3.5, base + adjustments))</div>
+
+      <div class="psub">
+        <div class="psub-title">⬆️ Risk Amplifiers (add to multiplier)</div>
+        <div class="cat-grid">
+          <div class="cat-item amp"><input type="checkbox" id="c_sb" onchange="recalc()"><label for="c_sb">Major sector breach in last 30 days</label><span class="cat-adj">+0.5×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_vs" onchange="recalc()"><label for="c_vs">Publicized vulnerability in org's tech stack</label><span class="cat-adj">+0.7×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_cl" onchange="recalc()"><label for="c_cl">Active credential leak (last 7 days)</label><span class="cat-adj">+0.5×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_vb" onchange="recalc()"><label for="c_vb">Vendor breach announced (last 14 days)</label><span class="cat-adj">+0.4×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_ed" onchange="recalc()"><label for="c_ed">Executive departure (CISO/CIO last 30 days)</label><span class="cat-adj">+0.3×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_gp" onchange="recalc()"><label for="c_gp">Geopolitical tension (org has exposure)</label><span class="cat-adj">+0.4×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_rd" onchange="recalc()"><label for="c_rd">Regulatory deadline approaching</label><span class="cat-adj">+0.3×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_eq" onchange="recalc()"><label for="c_eq">Earnings / end-of-quarter pressure</label><span class="cat-adj">+0.2×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_hp" onchange="recalc()"><label for="c_hp">Holiday / high-stress period</label><span class="cat-adj">+0.2×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_si2" onchange="recalc()"><label for="c_si2">Recent security incident disclosure</label><span class="cat-adj">+0.5×</span></div>
+          <div class="cat-item amp"><input type="checkbox" id="c_sf" onchange="recalc()"><label for="c_sf">Stock forum mentions &gt;50</label><span class="cat-adj">+0.3×</span></div>
+        </div>
+      </div>
+
+      <div class="psub">
+        <div class="psub-title">⬇️ Risk Mitigators (subtract from multiplier)</div>
+        <div class="cat-grid">
+          <div class="cat-item mit"><input type="checkbox" id="c_msec" onchange="recalc()"><label for="c_msec">Major security investment announced</label><span class="cat-adj">−0.3×</span></div>
+          <div class="cat-item mit"><input type="checkbox" id="c_nc" onchange="recalc()"><label for="c_nc">New CISO hired in last 90 days</label><span class="cat-adj">−0.2×</span></div>
+          <div class="cat-item mit"><input type="checkbox" id="c_sa" onchange="recalc()"><label for="c_sa">Just completed security audit</label><span class="cat-adj">−0.2×</span></div>
+          <div class="cat-item mit"><input type="checkbox" id="c_bb" onchange="recalc()"><label for="c_bb">Bug bounty program launched</label><span class="cat-adj">−0.1×</span></div>
+          <div class="cat-item mit"><input type="checkbox" id="c_pl" onchange="recalc()"><label for="c_pl">Passwordless authentication deployed</label><span class="cat-adj">−0.2×</span></div>
+          <div class="cat-item mit"><input type="checkbox" id="c_vrm" onchange="recalc()"><label for="c_vrm">Vendor risk management program demonstrated</label><span class="cat-adj">−0.1×</span></div>
+        </div>
+      </div>
+
+      <div class="pscore-row">
+        <span>Catalyst Multiplier</span>
+        <span id="disp-cat" style="color:#ff9500;">1.0×</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end left -->
+
+<!-- ══════════════════════════════════════════════════════════ RIGHT ══ -->
+<div class="right">
+
+  <!-- ALERT BANNER -->
+  <div class="alert-banner" id="alert-banner">
+    ⚠️ IMMINENT RISK DETECTED — Breach expected within 30 days. Initiate emergency response protocol.
+  </div>
+
+  <!-- FINAL SCORE -->
+  <div class="score-box" id="score-box">
+    <div class="score-lbl">Breach Risk Score</div>
+    <div class="score-val" id="score-val" style="color:var(--risk-low)">0</div>
+    <div class="score-of">out of 100</div>
+    <div class="gauge">
+      <div class="needle" id="needle" style="left:0%"></div>
+    </div>
+    <div class="gauge-lbls">
+      <span>LOW</span><span>ELEVATED</span><span>HIGH</span><span>CRITICAL</span><span>IMMINENT</span>
+    </div>
+    <div class="rbadge" id="rbadge" style="background:rgba(0,204,102,.18);color:var(--risk-low);border-color:var(--risk-low);">LOW RISK</div>
+    <div class="rinterp" id="rinterp">Background noise level</div>
+  </div>
+
+  <!-- FORMULA -->
+  <div class="fml">
+    <div>BREACH_RISK = (</div>
+    <div>&nbsp;&nbsp;(<span id="f-h">0</span>&nbsp;×&nbsp;0.20) +</div>
+    <div>&nbsp;&nbsp;(<span id="f-d">0</span>&nbsp;×&nbsp;0.15) +</div>
+    <div>&nbsp;&nbsp;(<span id="f-v">0</span>&nbsp;×&nbsp;0.25) +</div>
+    <div>&nbsp;&nbsp;(<span id="f-s">0</span>&nbsp;×&nbsp;0.20) +</div>
+    <div>&nbsp;&nbsp;(<span id="f-dw">0</span>&nbsp;×&nbsp;0.20)</div>
+    <div>) × <span class="cat-hl" id="f-cat">1.0×</span></div>
+    <div style="margin-top:4px;border-top:1px solid var(--border);padding-top:4px;">&nbsp;= <span class="hl" style="font-size:12px;font-weight:900;" id="f-res">0.0</span></div>
+  </div>
+
+  <!-- PILLAR BARS -->
+  <div class="breakdown">
+    <div class="bdtitle">Pillar Breakdown</div>
+    <div class="brow">
+      <div class="bname">🎯 Herd</div>
+      <div class="btrack"><div class="bfill" id="b-h" style="width:0%"></div></div>
+      <div class="bscore" id="bs-h">0/100</div>
+      <div class="bwt">×20%</div>
+    </div>
+    <div class="brow">
+      <div class="bname">🔍 Discoverability</div>
+      <div class="btrack"><div class="bfill" id="b-d" style="width:0%"></div></div>
+      <div class="bscore" id="bs-d">0/100</div>
+      <div class="bwt">×15%</div>
+    </div>
+    <div class="brow">
+      <div class="bname">🛡️ Vulnerability</div>
+      <div class="btrack"><div class="bfill" id="b-v" style="width:0%"></div></div>
+      <div class="bscore" id="bs-v">0/100</div>
+      <div class="bwt">×25%</div>
+    </div>
+    <div class="brow">
+      <div class="bname">🔗 Supply Chain</div>
+      <div class="btrack"><div class="bfill" id="b-s" style="width:0%"></div></div>
+      <div class="bscore" id="bs-s">0/100</div>
+      <div class="bwt">×20%</div>
+    </div>
+    <div class="brow">
+      <div class="bname">🕷️ Dark Web</div>
+      <div class="btrack"><div class="bfill" id="b-dw" style="width:0%"></div></div>
+      <div class="bscore" id="bs-dw">0/100</div>
+      <div class="bwt">×20%</div>
+    </div>
+  </div>
+
+  <!-- CATALYST -->
+  <div class="cat-disp">
+    <div>
+      <div style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Catalyst Multiplier</div>
+      <div style="font-size:9px;color:var(--muted);margin-top:1px;">Trigger events &amp; mitigators</div>
+    </div>
+    <div class="cat-disp-val" id="cat-right">1.0×</div>
+  </div>
+
+  <!-- WEIGHTED CONTRIBUTIONS -->
+  <div class="contribs">
+    <div class="bdtitle">Weighted Contributions</div>
+    <div class="crow"><span class="cl">Herd (×0.20)</span><span class="cv" id="c-h">0.0</span></div>
+    <div class="crow"><span class="cl">Discoverability (×0.15)</span><span class="cv" id="c-d">0.0</span></div>
+    <div class="crow"><span class="cl">Vulnerability (×0.25)</span><span class="cv" id="c-v">0.0</span></div>
+    <div class="crow"><span class="cl">Supply Chain (×0.20)</span><span class="cv" id="c-s">0.0</span></div>
+    <div class="crow"><span class="cl">Dark Web (×0.20)</span><span class="cv" id="c-dw">0.0</span></div>
+    <hr class="div-line">
+    <div class="crow"><span class="cl" style="font-weight:700;">Raw Score</span><span class="cv" id="c-raw">0.0</span></div>
+    <div class="crow"><span class="cl" style="font-weight:700;">Catalyst</span><span class="cv" id="c-cat">×1.0</span></div>
+    <hr class="div-line">
+    <div class="crow total"><span class="cl">FINAL SCORE</span><span class="cv" id="c-final">0.0</span></div>
+  </div>
+
+  <!-- 90-DAY PROBABILITY -->
+  <div class="prob-box">
+    <div class="prob-lbl">90-Day Breach Probability</div>
+    <div class="prob-val" id="prob-val" style="color:var(--risk-low)">~3%</div>
+    <div class="prob-basis" id="prob-basis">Based on score range validation data (CTPA v2.1)</div>
+  </div>
+
+</div><!-- end right -->
+</div><!-- end layout -->
+
+<script>
+// ── Tab switching ──────────────────────────────────────────────────────
+function showTab(name, btn) {
+  document.querySelectorAll('.tcontent').forEach(e => e.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(e => e.classList.remove('on'));
+  document.getElementById('tab-' + name).classList.add('on');
+  if (btn) btn.classList.add('on');
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────
+function gv(id) {
+  const el = document.getElementById(id);
+  if (!el) return 0;
+  const v = parseFloat(el.value);
+  return isNaN(v) ? 0 : v;
+}
+function gc(id) { return document.getElementById(id).checked; }
+function sp(id, v) {
+  const el = document.getElementById('p-' + id);
+  if (el) el.textContent = (v >= 0 ? '+' : '') + v.toFixed(0) + ' pt';
+}
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+// ── Main calculation ───────────────────────────────────────────────────
+function recalc() {
+
+  // ── PILLAR 1: ATTACKER HERD ──────────────────────────────────────────
+  const h_bv  = gv('h_bv');
+  const h_pub = gv('h_pub');
+  const h_pay = gv('h_pay');
+  const h_mc  = gv('h_mc');
+  const h_ta  = gv('h_ta');
+  const h_cv  = gv('h_cv');
+  const h_sa  = gv('h_sa');
+  // Size sweet spot from revenue
+  const rev = document.getElementById('orgRevenue').value;
+  const h_size = (rev === '5') ? 5 : (rev === '3') ? 3 : 1;
+  const h_geo  = gv('orgGeo');
+  const h_acc  = gv('h_acc');
+  const h_csc  = gv('h_csc');
+
+  sp('h_bv', h_bv); sp('h_pub', h_pub); sp('h_pay', h_pay);
+  sp('h_mc', h_mc); sp('h_ta', h_ta);   sp('h_cv', h_cv);
+  sp('h_sa', h_sa); sp('h_size', h_size); sp('h_geo', h_geo);
+  sp('h_acc', h_acc); sp('h_csc', h_csc);
+
+  const herd = clamp(h_bv + h_pub + h_pay + h_mc + h_ta + h_cv + h_sa + h_size + h_geo + h_acc + h_csc, 0, 100);
+
+  // ── PILLAR 2: DISCOVERABILITY ────────────────────────────────────────
+  const d_nv = gv('d_nv');
+  const d_sv = gv('d_sv');
+  const d_iv = gv('d_iv');
+  const d_sp = gv('d_sp');
+  const d_es = gv('d_es');
+  const li   = clamp(gv('d_li') / 15000 * 8, 0, 8);   // employee count / 15,000
+  const d_cc = gv('d_cc');
+  const pl   = clamp(gv('d_pl') / 50 * 2, 0, 2);       // locations / 50
+  const d_hier = gv('d_hier');
+  const d_cs   = gv('d_cs');
+  const pa   = clamp(gv('d_pa') / 20 * 15, 0, 15);     // assets / 20
+  const d_da = gv('d_da');
+
+  sp('d_nv', d_nv); sp('d_sv', d_sv); sp('d_iv', d_iv); sp('d_sp', d_sp);
+  sp('d_es', d_es); sp('d_li', li);   sp('d_cc', d_cc); sp('d_pl', pl);
+  sp('d_hier', d_hier); sp('d_cs', d_cs);
+  sp('d_pa', pa);   sp('d_da', d_da);
+
+  const disc = clamp(d_nv + d_sv + d_iv + d_sp + d_es + li + d_cc + pl + d_hier + d_cs + pa + d_da, 0, 100);
+
+  // ── PILLAR 3: VULNERABILITY ──────────────────────────────────────────
+  const v_cg    = gv('v_cg');
+  const v_gd    = gv('v_gd');
+  const v_to    = gv('v_to');
+  const v_out   = gv('v_out');
+  const v_vc    = gv('v_vc');
+  const v_gdisp = gv('v_gdisp');
+  const v_mna   = gv('v_mna');
+  const v_lay   = gv('v_lay');
+  const v_itl   = gv('v_itl');
+  const v_et    = gv('v_et');
+  const v_vciso = gv('v_vciso');
+  const v_fs    = gv('v_fs');
+  const v_ia    = gv('v_ia');
+  const v_si    = gv('v_si');
+  const v_am    = gv('v_am');
+  const v_cult  = gv('v_cult');
+
+  sp('v_cg', v_cg); sp('v_gd', v_gd); sp('v_to', v_to);
+  sp('v_out', v_out); sp('v_vc', v_vc); sp('v_gdisp', v_gdisp);
+  sp('v_mna', v_mna); sp('v_lay', v_lay); sp('v_itl', v_itl);
+  sp('v_et', v_et); sp('v_vciso', v_vciso); sp('v_fs', v_fs);
+  sp('v_ia', v_ia); sp('v_si', v_si); sp('v_am', v_am); sp('v_cult', v_cult);
+
+  const vuln = clamp(v_cg+v_gd+v_to+v_out+v_vc+v_gdisp+v_mna+v_lay+v_itl+v_et+v_vciso+v_fs+v_ia+v_si+v_am+v_cult, 0, 100);
+
+  // ── PILLAR 4: SUPPLY CHAIN ───────────────────────────────────────────
+  const s_vc  = gv('s_vc');
+  const s_spf = gv('s_spf');
+  const s_vsr = gv('s_vsr');
+  const s_vbh = gv('s_vbh');
+  const s_ds  = gv('s_ds');
+  const s_api = gv('s_api');
+  const s_sch = gv('s_sch');
+  const s_fpe = gv('s_fpe');
+
+  sp('s_vc', s_vc); sp('s_spf', s_spf); sp('s_vsr', s_vsr); sp('s_vbh', s_vbh);
+  sp('s_ds', s_ds); sp('s_api', s_api); sp('s_sch', s_sch); sp('s_fpe', s_fpe);
+
+  const supply = clamp(s_vc+s_spf+s_vsr+s_vbh+s_ds+s_api+s_sch+s_fpe, 0, 100);
+
+  // ── PILLAR 5: DARK WEB ───────────────────────────────────────────────
+  const dw_cd  = gv('dw_cd');
+  const dw_cf  = gv('dw_cf');
+  const dw_st  = gv('dw_st');
+  const dw_iab = gv('dw_iab');
+  const dw_ap  = gv('dw_ap');
+  const dw_fm  = gv('dw_fm');
+  const dw_ta  = gv('dw_ta');
+  const dw_is  = gv('dw_is');
+  const dw_ei  = gv('dw_ei');
+
+  sp('dw_cd', dw_cd); sp('dw_cf', dw_cf); sp('dw_st', dw_st);
+  sp('dw_iab', dw_iab); sp('dw_ap', dw_ap); sp('dw_fm', dw_fm);
+  sp('dw_ta', dw_ta); sp('dw_is', dw_is); sp('dw_ei', dw_ei);
+
+  const dark = clamp(dw_cd+dw_cf+dw_st+dw_iab+dw_ap+dw_fm+dw_ta+dw_is+dw_ei, 0, 100);
+
+  // ── CATALYST MULTIPLIER ──────────────────────────────────────────────
+  let cat = 1.0;
+  if (gc('c_sb'))   cat += 0.5;
+  if (gc('c_vs'))   cat += 0.7;
+  if (gc('c_cl'))   cat += 0.5;
+  if (gc('c_vb'))   cat += 0.4;
+  if (gc('c_ed'))   cat += 0.3;
+  if (gc('c_gp'))   cat += 0.4;
+  if (gc('c_rd'))   cat += 0.3;
+  if (gc('c_eq'))   cat += 0.2;
+  if (gc('c_hp'))   cat += 0.2;
+  if (gc('c_si2'))  cat += 0.5;
+  if (gc('c_sf'))   cat += 0.3;
+  if (gc('c_msec')) cat -= 0.3;
+  if (gc('c_nc'))   cat -= 0.2;
+  if (gc('c_sa'))   cat -= 0.2;
+  if (gc('c_bb'))   cat -= 0.1;
+  if (gc('c_pl'))   cat -= 0.2;
+  if (gc('c_vrm'))  cat -= 0.1;
+  cat = clamp(cat, 0.5, 3.5);
+
+  // ── FINAL SCORE ──────────────────────────────────────────────────────
+  const raw   = (herd*0.20) + (disc*0.15) + (vuln*0.25) + (supply*0.20) + (dark*0.20);
+  const final = clamp(raw * cat, 0, 100);
+
+  // ── UPDATE TAB SCORES ────────────────────────────────────────────────
+  document.getElementById('ts-herd').textContent   = Math.round(herd);
+  document.getElementById('ts-disc').textContent   = Math.round(disc);
+  document.getElementById('ts-vuln').textContent   = Math.round(vuln);
+  document.getElementById('ts-supply').textContent = Math.round(supply);
+  document.getElementById('ts-dark').textContent   = Math.round(dark);
+  document.getElementById('ts-cat').textContent    = cat.toFixed(1) + '×';
+
+  // Pillar score displays
+  document.getElementById('disp-herd').textContent   = Math.round(herd)   + ' / 100';
+  document.getElementById('disp-disc').textContent   = Math.round(disc)   + ' / 100';
+  document.getElementById('disp-vuln').textContent   = Math.round(vuln)   + ' / 100';
+  document.getElementById('disp-supply').textContent = Math.round(supply) + ' / 100';
+  document.getElementById('disp-dark').textContent   = Math.round(dark)   + ' / 100';
+  document.getElementById('disp-cat').textContent    = cat.toFixed(1) + '×';
+
+  // Formula
+  document.getElementById('f-h').textContent  = Math.round(herd);
+  document.getElementById('f-d').textContent  = Math.round(disc);
+  document.getElementById('f-v').textContent  = Math.round(vuln);
+  document.getElementById('f-s').textContent  = Math.round(supply);
+  document.getElementById('f-dw').textContent = Math.round(dark);
+  document.getElementById('f-cat').textContent = cat.toFixed(1) + '×';
+  document.getElementById('f-res').textContent = final.toFixed(1);
+
+  // Bars
+  document.getElementById('b-h').style.width  = herd   + '%';
+  document.getElementById('b-d').style.width  = disc   + '%';
+  document.getElementById('b-v').style.width  = vuln   + '%';
+  document.getElementById('b-s').style.width  = supply + '%';
+  document.getElementById('b-dw').style.width = dark   + '%';
+  document.getElementById('bs-h').textContent  = Math.round(herd)   + '/100';
+  document.getElementById('bs-d').textContent  = Math.round(disc)   + '/100';
+  document.getElementById('bs-v').textContent  = Math.round(vuln)   + '/100';
+  document.getElementById('bs-s').textContent  = Math.round(supply) + '/100';
+  document.getElementById('bs-dw').textContent = Math.round(dark)   + '/100';
+
+  // Catalyst right
+  document.getElementById('cat-right').textContent = cat.toFixed(1) + '×';
+
+  // Contributions
+  document.getElementById('c-h').textContent   = (herd   * 0.20).toFixed(1);
+  document.getElementById('c-d').textContent   = (disc   * 0.15).toFixed(1);
+  document.getElementById('c-v').textContent   = (vuln   * 0.25).toFixed(1);
+  document.getElementById('c-s').textContent   = (supply * 0.20).toFixed(1);
+  document.getElementById('c-dw').textContent  = (dark   * 0.20).toFixed(1);
+  document.getElementById('c-raw').textContent = raw.toFixed(1);
+  document.getElementById('c-cat').textContent = '×' + cat.toFixed(1);
+  document.getElementById('c-final').textContent = final.toFixed(1);
+
+  // Gauge needle
+  document.getElementById('needle').style.left = clamp(final, 0, 100) + '%';
+
+  // ── RISK LEVEL ───────────────────────────────────────────────────────
+  let color, label, interp, prob, basis;
+  if (final < 10) {
+    color='#00cc66'; label='LOW RISK';      interp='Background noise level';          prob='~3%';  basis='Score 0–10 range';
+  } else if (final < 25) {
+    color='#aacc00'; label='ELEVATED RISK'; interp='Monitor closely';                 prob='~12%'; basis='Score 10–25 range';
+  } else if (final < 50) {
+    color='#ffcc00'; label='HIGH RISK';     interp='Active threat likely';            prob='~35%'; basis='Score 25–50 range';
+  } else if (final < 75) {
+    color='#ff6600'; label='CRITICAL RISK'; interp='Breach probable within 90 days'; prob='~68%'; basis='Score 50–75 range';
+  } else {
+    color='#ff1744'; label='IMMINENT RISK'; interp='Breach expected within 30 days'; prob='~91%'; basis='Score 75–100 range';
+  }
+
+  const sval   = document.getElementById('score-val');
+  const sbox   = document.getElementById('score-box');
+  const rbadge = document.getElementById('rbadge');
+  const rinterp = document.getElementById('rinterp');
+  const banner = document.getElementById('alert-banner');
+  const probv  = document.getElementById('prob-val');
+
+  sval.textContent = Math.round(final);
+  sval.style.color = color;
+  sbox.style.borderColor = color;
+  if (final >= 75) { sbox.classList.add('imminent-pulse'); banner.classList.add('show'); }
+  else             { sbox.classList.remove('imminent-pulse'); banner.classList.remove('show'); }
+
+  rbadge.textContent = label;
+  rbadge.style.color = color;
+  rbadge.style.borderColor = color;
+  rbadge.style.background  = hexRgba(color, 0.15);
+  rinterp.textContent = interp;
+  probv.textContent   = prob;
+  probv.style.color   = color;
+  document.getElementById('prob-basis').textContent = 'Score ' + basis + ' · CTPA v2.1 validation data';
+
+  document.getElementById('c-final').style.color = color;
+  document.getElementById('f-res').style.color    = color;
+}
+
+function hexRgba(hex, a) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// Initial run
+recalc();
+</script>
+</body>
+</html>
