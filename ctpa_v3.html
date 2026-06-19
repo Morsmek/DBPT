@@ -3,567 +3,529 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CTPA v3.0 — Predictive Cyber Risk Scoring</title>
+<title>CTPA — Predictive Cyber Risk Scoring</title>
 <style>
   :root{
-    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
-    --txt:#e6edf3; --muted:#8b97a7; --accent:#3b82f6;
-    --low:#22c55e; --elevated:#eab308; --high:#f97316; --critical:#ef4444;
-    --struct:#38bdf8; --tact:#f472b6;
+    --bg:#020617; --panel:#0b1120; --panel2:#0f172a; --line:#1e293b;
+    --txt:#f8fafc; --muted:#94a3b8; --dim:#64748b;
+    --blue:#3b82f6; --cyan:#22d3ee; --sky:#38bdf8; --indigo:#6366f1;
+    /* severity */
+    --low:#22d3ee; --elevated:#38bdf8; --high:#3b82f6; --critical:#6366f1;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);
-    font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  header{padding:22px 28px;border-bottom:1px solid var(--line);background:var(--panel)}
-  header h1{margin:0;font-size:20px}
-  header p{margin:6px 0 0;color:var(--muted);font-size:13px;max-width:760px}
-  .wrap{display:grid;grid-template-columns:1fr 1fr 380px;gap:18px;padding:22px 28px;align-items:start}
-  @media(max-width:1100px){.wrap{grid-template-columns:1fr}}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
-  .card h2{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
-  .layer-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
-    padding:2px 7px;border-radius:5px;color:#0e1116}
-  .tag-struct{background:var(--struct)} .tag-tact{background:var(--tact)}
-  .card .sub{color:var(--muted);font-size:12px;margin:0 0 14px}
-  .sig{margin:14px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}
-  .sig:last-child{border-bottom:none}
-  .sig-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-  .sig-name{font-weight:600;font-size:13.5px}
-  .sig-val{font-variant-numeric:tabular-nums;font-weight:700;min-width:34px;text-align:right}
-  .sig-meta{font-size:11px;color:var(--muted);margin:3px 0 8px}
-  .obs{font-size:9.5px;font-weight:700;text-transform:uppercase;padding:1px 5px;border-radius:4px;
-    border:1px solid var(--line);margin-left:6px}
-  .obs-external{color:var(--low);border-color:var(--low)}
-  .obs-partial{color:var(--elevated);border-color:var(--elevated)}
-  .obs-internal{color:var(--muted)}
-  input[type=range]{width:100%;accent-color:var(--accent)}
-  .wt{font-size:11px;color:var(--muted)}
-  .controls{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:6px}
-  .controls label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
-  select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);
-    border-radius:7px;padding:7px 9px;font-size:13px}
-  .result-num{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-  .band-pill{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:700;
-    font-size:13px;color:#0e1116;margin-top:8px}
-  .b-Low{background:var(--low)} .b-Elevated{background:var(--elevated)}
-  .b-High{background:var(--high)} .b-Critical{background:var(--critical)}
-  .meter{height:10px;border-radius:6px;background:var(--panel2);overflow:hidden;margin:14px 0 6px}
-  .meter > div{height:100%;transition:width .25s}
-  .rr{font-size:13px;color:var(--muted);margin-top:10px}
-  .rr b{color:var(--txt);font-size:16px}
-  .band-track{display:flex;height:8px;border-radius:5px;overflow:hidden;margin-top:14px}
-  .band-track span{flex:1}
-  .kv{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);
-    padding:5px 0;border-bottom:1px solid var(--line)}
-  .kv b{color:var(--txt);font-variant-numeric:tabular-nums}
-  .note{font-size:11.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);
-    border-radius:8px;padding:11px;margin-top:14px;line-height:1.5}
-  .feeds{font-size:11px;color:var(--muted);margin-top:14px}
-  .feeds .feed{display:flex;align-items:center;gap:8px;padding:4px 0}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-  .dot.stub{background:var(--elevated)}
-  .dot.live{background:var(--low)} .dot.needs_key{background:var(--elevated)}
-  .dot.down{background:var(--critical)}
-  .feed .feed-tag{font-size:9px;font-weight:700;text-transform:uppercase;
-    margin-left:6px;padding:0 5px;border-radius:4px}
-  .feed .t-live{background:var(--low);color:#0e1116}
-  .feed .t-needs_key{background:var(--elevated);color:#0e1116}
-  .feed .t-down{background:var(--critical);color:#fff}
-  button.preset{background:var(--panel2);color:var(--txt);border:1px solid var(--line);
-    border-radius:7px;padding:7px 11px;font-size:12px;cursor:pointer;margin:0 6px 6px 0}
-  button.preset:hover{border-color:var(--accent)}
-  .searchbar{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+    font:14px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  /* ---------- top nav ---------- */
+  header.nav{display:flex;align-items:center;justify-content:space-between;
+    padding:12px 24px;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.08em}
+  .brand svg{width:20px;height:20px;color:var(--blue)}
+  .beta{font-size:10px;color:var(--dim);border:1px solid var(--line);
+    padding:1px 6px;border-radius:4px;margin-left:6px;font-family:ui-monospace,monospace}
+  nav.tabs{display:flex;gap:4px;margin-left:18px}
+  .tab{padding:6px 16px;border-radius:6px;font-size:13px;color:var(--muted);cursor:pointer;transition:.15s}
+  .tab:hover{color:#fff;background:rgba(30,41,59,.5)}
+  .tab.active{background:#1e293b;color:#fff;font-weight:500}
+  .syslive{display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(34,211,238,.85);
+    background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.2);
+    padding:6px 12px;border-radius:999px;font-family:ui-monospace,monospace}
+  .syslive .pulse{width:7px;height:7px;border-radius:50%;background:var(--cyan);animation:pulse 1.6s infinite}
+  .syslive.off{color:#fca5a5;background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.25)}
+  .syslive.off .pulse{background:#f87171;animation:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  main{padding:24px}
+  .view{display:none;animation:fade .4s} .view.active{display:block}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .wrap{max-width:1180px;margin:0 auto}
+  .wrapwide{max-width:1400px;margin:0 auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  /* ---------- search ---------- */
+  .searchrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
   .search-wrap{position:relative;flex:1;min-width:280px;max-width:520px}
-  #companySearch{width:100%;background:var(--panel2);color:var(--txt);
-    border:1px solid var(--line);border-radius:9px;padding:11px 14px;font-size:14px}
-  #companySearch:focus{outline:none;border-color:var(--accent)}
-  .search-results{position:absolute;top:46px;left:0;right:0;z-index:20;
-    background:var(--panel);border:1px solid var(--line);border-radius:9px;
-    overflow:hidden;display:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted)}
+  #companySearch{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:8px;padding:10px 12px 10px 34px;font-size:14px}
+  #companySearch:focus{outline:none;border-color:#475569}
+  .search-results{position:absolute;top:44px;left:0;right:0;z-index:30;background:var(--panel2);
+    border:1px solid var(--line);border-radius:8px;overflow:hidden;display:none;box-shadow:0 12px 28px rgba(0,0,0,.5)}
   .search-results.open{display:block}
-  .sr-item{padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px}
+  .sr-item{padding:9px 13px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px}
   .sr-item:last-child{border-bottom:none}
-  .sr-item:hover,.sr-item.active{background:var(--panel2)}
+  .sr-item:hover{background:#1e293b}
   .sr-item .sr-meta{font-size:11px;color:var(--muted);margin-top:2px}
-  .sr-src{font-size:9px;font-weight:700;text-transform:uppercase;padding:1px 5px;
-    border-radius:4px;border:1px solid var(--line);margin-left:6px;color:var(--muted)}
-  .search-status{font-size:11.5px;color:var(--muted)}
-  .search-status.live{color:var(--low)} .search-status.offline{color:var(--elevated)}
-  .resolved-banner{background:var(--panel2);border:1px solid var(--line);border-radius:9px;
-    padding:11px 14px;font-size:13px;margin-bottom:14px}
-  .resolved-banner b{color:var(--txt)}
-  .src-badge{font-size:9px;font-weight:700;text-transform:uppercase;padding:1px 5px;
-    border-radius:4px;margin-left:6px;vertical-align:middle}
-  .src-krs,.src-cisa_kev\+epss,.src-shodan{background:var(--low);color:#0e1116}
-  .src-manual{background:var(--accent);color:#fff}
-  .src-estimated{background:var(--elevated);color:#0e1116}
-  .src-neutral{background:var(--muted);color:#0e1116}
-  .disclaimer{font-size:11px;color:var(--muted);padding:14px 28px;border-top:1px solid var(--line)}
-  code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12px}
+  .ctl{display:flex;flex-direction:column;gap:4px}
+  .ctl label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-family:ui-monospace,monospace}
+  select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:13px}
+  .resolved{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 13px;font-size:13px;margin-bottom:18px;display:none}
+  .resolved b{color:#fff}
+  /* ---------- single-company header ---------- */
+  .sc-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;margin-bottom:22px}
+  .sc-id{display:flex;align-items:center;gap:14px}
+  .sc-logo{width:46px;height:46px;border-radius:8px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);
+    display:flex;align-items:center;justify-content:center}
+  .sc-logo svg{width:22px;height:22px;color:#60a5fa}
+  .sc-name{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0}
+  .sc-sub{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-top:3px;font-family:ui-monospace,monospace}
+  .sc-sub .dot{width:4px;height:4px;border-radius:50%;background:#475569}
+  .sc-prob{text-align:right}
+  .sc-prob .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,monospace}
+  .sc-prob .val{font-size:32px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1}
+  .sc-prob .val small{font-size:18px;color:var(--dim)}
+  .bandpill{padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;border:1px solid}
+  .b-Low{color:var(--low);background:rgba(34,211,238,.1);border-color:rgba(34,211,238,.2)}
+  .b-Elevated{color:var(--sky);background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.2)}
+  .b-High{color:var(--high);background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.25)}
+  .b-Critical{color:var(--indigo);background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.25)}
+  /* ---------- 3 columns ---------- */
+  .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px}
+  @media(max-width:980px){.cols{grid-template-columns:1fr}}
+  .col{padding:20px;display:flex;flex-direction:column;gap:18px}
+  .col-h{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b;padding-bottom:14px}
+  .col-h .t{display:flex;align-items:center;gap:8px;font-weight:500;letter-spacing:.02em}
+  .col-h svg{width:16px;height:16px}
+  .col-h .score{font-family:ui-monospace,monospace;font-size:20px}
+  .ic-cyan{color:var(--cyan)} .ic-indigo{color:var(--indigo)} .ic-sky{color:var(--sky)}
+  .factor{display:flex;justify-content:space-between;align-items:center;font-size:13px;gap:10px;cursor:pointer}
+  .factor:hover .fbar>div{filter:brightness(1.25)}
+  .factor .fname{color:#cbd5e1;flex:1;display:flex;align-items:center;gap:7px;min-width:0}
+  .factor .fname span.txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .factor .fval{font-family:ui-monospace,monospace;min-width:30px;text-align:right}
+  .srcbadge{font-size:8px;font-weight:700;text-transform:uppercase;padding:1px 4px;border-radius:3px;flex-shrink:0}
+  .s-live{background:rgba(34,211,238,.15);color:var(--cyan)}
+  .s-estimated{background:rgba(56,189,248,.12);color:var(--sky)}
+  .s-manual{background:rgba(99,102,241,.15);color:#a5b4fc}
+  .s-krs,.s-cisa,.s-hudsonrock{background:rgba(34,211,238,.15);color:var(--cyan)}
+  .fbar{height:5px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:5px}
+  .fbar>div{height:100%;transition:width .3s}
+  .ctxbox{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:12px}
+  .ctxlbl{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;font-family:ui-monospace,monospace;margin-bottom:7px}
+  .lead-big{font-size:15px;font-weight:300}
+  .mult-big{font-size:22px;color:var(--sky);font-family:ui-monospace,monospace}
+  .scanned{margin-top:6px;padding-top:14px;border-top:1px solid #1e293b;font-size:11px;color:#475569;font-family:ui-monospace,monospace;text-align:center}
+  /* radar + slider editing */
+  .radar-wrap{display:flex;justify-content:center;align-items:center;min-height:230px}
+  .edit-hint{font-size:10px;color:var(--dim);text-align:center;font-family:ui-monospace,monospace}
+  input[type=range]{width:100%;accent-color:var(--blue);height:4px;margin-top:2px}
+  /* feeds */
+  .feeds{font-size:12px;color:var(--muted)}
+  .feed{display:flex;align-items:center;gap:8px;padding:4px 0}
+  .feed .fdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .fd-live{background:var(--cyan)} .fd-needs_key{background:var(--sky)} .fd-down{background:#f87171}
+  .ftag{font-size:9px;font-weight:700;text-transform:uppercase;padding:0 5px;border-radius:3px;margin-left:auto}
+  .ft-live{background:rgba(34,211,238,.15);color:var(--cyan)}
+  .ft-needs_key{background:rgba(56,189,248,.12);color:var(--sky)}
+  .ft-down{background:rgba(248,113,113,.15);color:#fca5a5}
+  /* ---------- overview ---------- */
+  .ovbar{display:flex;align-items:center;justify-content:space-between;padding:14px;margin-bottom:18px;flex-wrap:wrap;gap:12px}
+  .ovbtn{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+    padding:8px 13px;font-size:13px;color:var(--muted);cursor:pointer;transition:.15s}
+  .ovbtn:hover{color:#e2e8f0;background:#1e293b}
+  .ovbtn.blue{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.2);color:#60a5fa}
+  .ovbtn.blue:hover{background:rgba(59,130,246,.2)}
+  table.ov{width:100%;border-collapse:collapse;font-size:13px}
+  table.ov thead tr{background:var(--panel2);border-bottom:1px solid var(--line)}
+  table.ov th{padding:14px 22px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);font-family:ui-monospace,monospace;cursor:pointer;user-select:none}
+  table.ov th:hover{background:rgba(30,41,59,.5)}
+  table.ov td{padding:14px 22px;border-bottom:1px solid var(--line)}
+  table.ov tbody tr{cursor:pointer;transition:.12s}
+  table.ov tbody tr:hover{background:rgba(30,41,59,.3)}
+  td.mono{font-family:ui-monospace,monospace;color:var(--muted)}
+  .ovbarcell{display:flex;align-items:center;gap:12px}
+  .ovbarcell .pv{font-family:ui-monospace,monospace;width:34px;color:#cbd5e1}
+  .ovbarcell .track{height:6px;width:96px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .ovbarcell .track>div{height:100%}
+  .ovband{display:inline-flex;padding:2px 9px;border-radius:5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:1px solid}
+  .ovstar{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer}
+  .ovstar:hover{color:var(--cyan)}
+  .note{font-size:11.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:16px;line-height:1.55}
+  .disclaimer{font-size:11px;color:var(--dim);padding:16px 24px;border-top:1px solid var(--line);max-width:1180px;margin:0 auto}
+  code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:11px}
 </style>
 </head>
 <body>
-<header>
-  <h1>CTPA v3.0 — Predictive Cyber Risk Scoring</h1>
-  <p>Two-layer model: a slow <b style="color:var(--struct)">Structural Risk</b> layer (externally
-  observable posture) and a fast <b style="color:var(--tact)">Tactical Trigger</b> layer
-  (credential/infostealer exposure, active exploitation, targeting). Output is a
-  <b>calibrated breach probability</b> with relative-risk context — not a single "accuracy" figure.</p>
+<header class="nav">
+  <div style="display:flex;align-items:center">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>CTPA</span><span class="beta">v3.1</span>
+    </div>
+    <nav class="tabs">
+      <div class="tab active" data-view="calc">Single company</div>
+      <div class="tab" data-view="overview">Sector / watchlist</div>
+    </nav>
+  </div>
+  <div id="syslive" class="syslive off"><span class="pulse"></span><span id="sysliveTxt">CONNECTING…</span></div>
 </header>
 
-<div style="padding:18px 28px 0">
-  <div class="searchbar">
-    <div class="search-wrap">
-      <input id="companySearch" type="text" autocomplete="off"
-             placeholder="Search a company by name (e.g. Orange, PKO, CD Projekt)…">
-      <div id="searchResults" class="search-results"></div>
+<main>
+<!-- ============ SINGLE COMPANY ============ -->
+<div id="view-calc" class="view active">
+  <div class="wrap">
+    <div class="searchrow">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4-4"/></svg>
+        <input id="companySearch" type="text" autocomplete="off" placeholder="Search a company by name (e.g. Orange, PKO, CD Projekt)…">
+        <div id="searchResults" class="search-results"></div>
+      </div>
+      <div class="ctl"><label>Calibration</label>
+        <select id="mode"><option value="base_rate">Base-rate anchored</option><option value="logistic">Logistic (EPSS-style)</option></select></div>
+      <div class="ctl"><label>Sector base</label>
+        <select id="sector">
+          <option value="all_orgs">All orgs · 9.3%/yr</option>
+          <option value="healthcare_large" selected>Healthcare · 18%/yr</option>
+          <option value="financial">Financial · 12%/yr</option>
+          <option value="large_enterprise">Large enterprise · 25%/yr</option>
+        </select></div>
+      <div class="ctl"><label>Window</label>
+        <select id="window"><option value="90">90 days</option><option value="180" selected>180 days</option><option value="365">365 days</option></select></div>
     </div>
-    <span id="searchStatus" class="search-status">Connecting to local engine…</span>
-  </div>
-  <div id="resolvedBanner" class="resolved-banner" style="display:none"></div>
 
-  <div class="controls">
-    <div><label>Calibration mode</label>
-      <select id="mode">
-        <option value="base_rate">Base-rate anchored</option>
-        <option value="logistic">Logistic (EPSS-style)</option>
-      </select></div>
-    <div><label>Sector base rate</label>
-      <select id="sector">
-        <option value="all_orgs">All orgs — 9.3%/yr (Cyentia IRIS)</option>
-        <option value="healthcare_large" selected>Healthcare (large) — 18%/yr</option>
-        <option value="financial">Financial — 12%/yr</option>
-        <option value="large_enterprise">Large enterprise — 25%/yr</option>
-      </select></div>
-    <div><label>Window</label>
-      <select id="window">
-        <option value="90">90 days</option>
-        <option value="180" selected>180 days</option>
-        <option value="365">365 days</option>
-      </select></div>
-    <div><label>Load preset</label><br>
-      <button class="preset" data-preset="change_healthcare_2024">Change Healthcare (2024)</button>
-      <button class="preset" data-preset="well_secured_health_system">Well-secured health system</button>
-      <button class="preset" data-preset="mid_financial_borderline">Borderline financial</button>
-    </div>
-  </div>
-</div>
+    <div id="resolvedBanner" class="resolved"></div>
 
-<div class="wrap">
-  <!-- Layer 1 -->
-  <div class="card">
-    <h2><span class="layer-tag tag-struct">Layer 1</span> Structural Risk Score</h2>
-    <p class="sub">Slow-moving, externally observable posture · updated ~monthly</p>
-    <div id="structural"></div>
-    <div class="kv" style="margin-top:10px"><span>Layer 1 score</span><b id="structScore">—</b></div>
-  </div>
-
-  <!-- Layer 2 -->
-  <div class="card">
-    <h2><span class="layer-tag tag-tact">Layer 2</span> Tactical Trigger Score</h2>
-    <p class="sub">Fast-moving leading indicators · updated daily/continuously</p>
-    <div id="tactical"></div>
-    <div class="kv" style="margin-top:10px"><span>Layer 2 score</span><b id="tactScore">—</b></div>
-    <div class="feeds">
-      <div style="font-weight:600;color:var(--txt);margin-bottom:4px">Live-feed status</div>
-      <div id="feedList">
-        <div class="feed"><span class="dot"></span> checking feeds…</div>
+    <!-- header card -->
+    <div class="card sc-head">
+      <div class="sc-id">
+        <div class="sc-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <div>
+          <h1 class="sc-name" id="scName">—</h1>
+          <div class="sc-sub"><span id="scTicker">—</span><span class="dot"></span><span id="scIndustry">—</span></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:24px">
+        <div class="sc-prob">
+          <div class="lbl">Predicted Probability</div>
+          <div class="val"><span id="scProb">—</span><small>%</small></div>
+        </div>
+        <div class="bandpill b-Low" id="scBand">—</div>
       </div>
     </div>
-  </div>
 
-  <!-- Result -->
-  <div class="card">
-    <h2>Predicted breach probability</h2>
-    <p class="sub" id="resultCtx">—</p>
-    <div class="result-num" id="prob">—</div>
-    <div><span class="band-pill b-Low" id="bandPill">—</span></div>
-    <div class="meter"><div id="meterFill" style="width:0%"></div></div>
-    <div class="rr">Relative to sector base rate: <b id="rrBase">—</b></div>
-    <div class="band-track">
-      <span style="background:var(--low)"></span><span style="background:var(--elevated)"></span>
-      <span style="background:var(--high)"></span><span style="background:var(--critical)"></span>
-    </div>
-    <div style="font-size:10px;color:var(--muted);display:flex;justify-content:space-between;margin-top:3px">
-      <span>Low</span><span>Elevated</span><span>High</span><span>Critical</span></div>
+    <div class="cols">
+      <!-- structural -->
+      <div class="card col">
+        <div class="col-h">
+          <div class="t"><svg class="ic-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>Structural Envelope</div>
+          <span class="score ic-cyan" id="structScore">—</span>
+        </div>
+        <div class="radar-wrap"><svg id="radar" viewBox="0 0 240 230" width="240" height="230"></svg></div>
+        <div id="structFactors"></div>
+        <div class="edit-hint">drag a value's bar handle to override · click resets to live</div>
+      </div>
 
-    <div id="leadBox" style="margin-top:14px;padding:10px 12px;border-radius:8px;
-         background:var(--panel2);border:1px solid var(--line);display:none">
-      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">
-        Estimated time-to-breach</div>
-      <div id="leadVal" style="font-size:18px;font-weight:700;margin-top:2px">—</div>
-      <div id="leadDriver" style="font-size:11px;color:var(--muted)"></div>
-    </div>
+      <!-- context -->
+      <div class="card col" style="justify-content:space-between">
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="col-h" style="border:none;padding-bottom:0">
+            <div class="t"><svg class="ic-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Contextual Drivers</div>
+          </div>
+          <div class="ctxbox">
+            <div class="ctxlbl">Lead Time Estimation</div>
+            <div class="lead-big" id="scLead">—</div>
+          </div>
+          <div class="ctxbox">
+            <div class="ctxlbl">Base Rate Multiplier</div>
+            <div class="mult-big" id="scMult">—</div>
+          </div>
+          <div class="ctxbox">
+            <div class="ctxlbl">Probability Band</div>
+            <div class="lead-big mono" id="scBandRange">—</div>
+          </div>
+          <div class="feeds">
+            <div class="ctxlbl" style="margin-bottom:6px">Live Feed Status</div>
+            <div id="feedList"><div class="feed"><span class="fdot fd-down"></span>checking…</div></div>
+          </div>
+        </div>
+        <div class="scanned" id="scScanned">LAST SCANNED: —</div>
+      </div>
 
-    <div style="margin-top:16px">
-      <div class="kv"><span>Probability band</span><b id="band">—</b></div>
-      <div class="kv"><span>Structural relative risk</span><b id="rrS">—</b></div>
-      <div class="kv"><span>Tactical relative risk</span><b id="rrT">—</b></div>
-      <div class="kv"><span>Classification threshold</span><b>30% → positive</b></div>
+      <!-- tactical -->
+      <div class="card col">
+        <div class="col-h">
+          <div class="t"><svg class="ic-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Tactical Vectors</div>
+          <span class="score ic-indigo" id="tactScore">—</span>
+        </div>
+        <div id="tactBars" style="min-height:230px;display:flex;flex-direction:column;justify-content:center;gap:10px"></div>
+        <div id="tactFactors"></div>
+        <div class="edit-hint">drag to override · hot triggers (≥80) drive the score</div>
+      </div>
     </div>
 
     <div class="note">
-      <b>Validity framing.</b> This is a calibrated probability for the chosen window, not a
-      point "accuracy" claim. Vendor relative-risk multiples (Bitsight ~5×, SecurityScorecard
-      13.8×, Black Kite 96×) are directional. Out-of-sample, time-split validation is pending;
-      report a confusion matrix + Brier score on the retrospective set, never a headline accuracy %.
+      <b>Validity framing.</b> A calibrated probability for the chosen window with an estimated time-to-breach —
+      not a single "accuracy" figure. Vendor relative-risk multiples (Bitsight ~5×, Black Kite 96×) are directional.
+      Out-of-sample validation pending. Severity colours: cyan→sky→blue→indigo (Low→Critical).
     </div>
   </div>
 </div>
 
+<!-- ============ OVERVIEW ============ -->
+<div id="view-overview" class="view">
+  <div class="wrapwide">
+    <div class="card ovbar">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div class="ctl"><label>Sector</label><select id="ovSector"></select></div>
+        <button class="ovbtn" id="ovLoad" style="align-self:end">Load &amp; rank</button>
+        <button class="ovbtn" id="ovWatch" style="align-self:end">★ Watchlist</button>
+      </div>
+      <button class="ovbtn blue" id="ovRefresh" style="align-self:end">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0114.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0020.5 15"/></svg>
+        Refresh Live</button>
+    </div>
+    <span id="ovStatus" style="font-size:12px;color:var(--muted);display:block;margin:-8px 2px 12px"></span>
+    <div class="card" style="overflow:hidden"><div style="overflow-x:auto"><div id="ovTableWrap"></div></div></div>
+    <div class="note">Ranked by breach probability, then soonest lead time. Default scoring uses registry/context + declared
+      signals (fast, cached). <b>Refresh Live</b> pulls CISA KEV + HudsonRock per company. Click a row to open it in the single-company view.</div>
+  </div>
+</div>
+</main>
+
 <div class="disclaimer">
-  Externally observable ≠ complete: identity and insider signals largely require internal telemetry
-  and are excluded from the core score (optional add-on). Forecast figures (e.g. deepfake loss
-  projections) are projections, not realized losses. Base-rate sources have known mismatches —
-  treat all outputs as decision support, not certainty. Engine parity: matches <code>ctpa_engine.py</code>.
+  Externally observable ≠ complete: identity/insider signals need internal telemetry. Forecast figures are projections.
+  Decision support, not certainty. Engine parity: matches <code>ctpa_engine.py</code> (v3.1).
 </div>
 
 <script>
-const STRUCTURAL = [
-  {key:"attack_surface", name:"External Attack Surface & Edge Exposure", weight:0.34, obs:"external",
-   note:"Internet-facing VPN/edge appliances, EOL software, open ports, expired certs. Strongest validated hygiene predictor.", val:50},
-  {key:"hygiene", name:"Security Hygiene", weight:0.26, obs:"external",
-   note:"Patching cadence, misconfiguration density. Bitsight 'B' patch grade = 2.8× breach likelihood of 'A'.", val:50},
-  {key:"supply_chain", name:"Supply-Chain / Third-Party Exposure", weight:0.15, obs:"external",
-   note:"Vendor concentration, fourth-party mapping. 63% of EU-financial attacks via suppliers (ENISA 2025).", val:50},
-  {key:"vendor_software_exposure", name:"File-Transfer / ERP Vendor Exposure (Cl0p set)", weight:0.15, obs:"external",
-   note:"Org/vendors run MOVEit, GoAnywhere, Cleo, Oracle EBS, Snowflake-no-MFA. Cl0p's repeated EU-bank pre-breach vector.", val:50},
-  {key:"context", name:"Intrinsic / Contextual Risk", weight:0.10, obs:"external",
-   note:"Sector, size, geography, NIS2 + DORA regulatory class. Firmographics alone explain <5% of variance — context.", val:50},
+/* ===================== model (parity with ctpa_engine v3.1) ===================== */
+const STRUCTURAL=[
+ {key:"attack_surface",name:"Attack Surface",weight:0.34,obs:"external",val:50,
+  note:"Internet-facing edge/VPN, EOL software, open ports."},
+ {key:"hygiene",name:"Security Hygiene",weight:0.26,obs:"external",val:50,
+  note:"Patching cadence, misconfiguration density."},
+ {key:"supply_chain",name:"Supply-Chain Exposure",weight:0.15,obs:"external",val:50,
+  note:"Vendor concentration. 63% of EU-fin attacks via suppliers."},
+ {key:"vendor_software_exposure",name:"File-Transfer/ERP Vendor",weight:0.15,obs:"external",val:50,
+  note:"MOVEit/GoAnywhere/Cleo/Oracle EBS — Cl0p target set."},
+ {key:"context",name:"Regulatory Context",weight:0.10,obs:"external",val:50,
+  note:"Sector, geography, NIS2 + DORA class."},
 ];
-const TACTICAL = [
-  {key:"credential_exposure", name:"Credential & Infostealer Exposure", weight:0.40, obs:"external", lead:21,
-   note:"Corporate creds in stealer logs, OAuth tokens. Best leading indicator: 54% of ransomware victims pre-exposed (Santander/Snowflake 2024).", val:50},
-  {key:"active_exploitation", name:"Active Exploitation Pressure", weight:0.30, obs:"external", lead:3,
-   note:"CISA-KEV ransomware-flagged CVE in stack; file-transfer zero-day window near-zero & shrinking with AI (ECB 2026).", val:50},
-  {key:"targeting_signal", name:"Dark-Web / IAB Targeting", weight:0.15, obs:"external", lead:28,
-   note:"Dark-web blackmarket listings, IAB auction posts. Blackmarket peaks 3-4mo pre-disclosure; IAB gives 2-6wk warning.", val:50},
-  {key:"geopolitical_ddos", name:"Geopolitical / Hacktivist DDoS Trigger", weight:0.08, obs:"external", lead:2,
-   note:"NoName057/Killnet pre-announce DDoS on Telegram after EU/NATO events; attack in 24-72h. Mostly disruption.", val:50},
-  {key:"peer_vendor_cluster", name:"Peer / Shared-Vendor Breach Cluster", weight:0.07, obs:"external", lead:10,
-   note:"Peer institutions disclosing breaches at a shared vendor → follow-on exposure in days-weeks (MOVEit cluster).", val:50},
+const TACTICAL=[
+ {key:"credential_exposure",name:"Credential/Infostealer",weight:0.40,obs:"external",lead:21,val:50,
+  note:"Corporate creds in stealer logs. Best leading indicator."},
+ {key:"active_exploitation",name:"Active Exploitation",weight:0.30,obs:"external",lead:3,val:50,
+  note:"CISA-KEV ransomware CVE in stack; near-zero zero-day window."},
+ {key:"targeting_signal",name:"Dark-Web Targeting",weight:0.15,obs:"external",lead:28,val:50,
+  note:"Dark-web listings, IAB auction posts."},
+ {key:"geopolitical_ddos",name:"Geopolitical DDoS",weight:0.08,obs:"external",lead:2,val:50,
+  note:"NoName057/Killnet pre-announce; 24-72h window."},
+ {key:"peer_vendor_cluster",name:"Peer-Vendor Breach Cluster",weight:0.07,obs:"external",lead:10,val:50,
+  note:"Peer breach at a shared vendor → days-weeks follow-on."},
 ];
+const BASE_RATES={all_orgs:0.093,large_enterprise:0.25,healthcare_large:0.18,financial:0.12};
+const STRUCT_SPAN=9.0,TACT_SPAN=20.0,B0_S=2.2,B0_T=3.0,THRESHOLD=0.30;
+const DOMINANT=["active_exploitation","credential_exposure","peer_vendor_cluster"];
+const HOT=80.0,FLOOR=0.75;
 
-const BASE_RATES = {all_orgs:0.093, large_enterprise:0.25, healthcare_large:0.18, financial:0.12};
-const STRUCT_SPAN=9.0, TACT_SPAN=20.0;
-const B0_S=2.2, B0_T=3.0;              // logistic illustrative coefficients (v3.1)
-const THRESHOLD=0.30;
-const DOMINANT_TRIGGERS=["active_exploitation","credential_exposure","peer_vendor_cluster"];
-const TRIGGER_HOT=80.0, TRIGGER_FLOOR_FRAC=0.75;
-
-const PRESETS = {
-  change_healthcare_2024:{sector:"healthcare_large",
-    structural:{attack_surface:88,hygiene:80,supply_chain:70,vendor_software_exposure:60,context:75},
-    tactical:{credential_exposure:90,active_exploitation:85,targeting_signal:70,geopolitical_ddos:20,peer_vendor_cluster:40}},
-  moveit_german_bank_2023:{sector:"financial",
-    structural:{attack_surface:55,hygiene:50,supply_chain:80,vendor_software_exposure:95,context:78},
-    tactical:{credential_exposure:40,active_exploitation:92,targeting_signal:65,geopolitical_ddos:30,peer_vendor_cluster:90}},
-  well_secured_health_system:{sector:"healthcare_large",
-    structural:{attack_surface:20,hygiene:18,supply_chain:30,vendor_software_exposure:15,context:60},
-    tactical:{credential_exposure:10,active_exploitation:12,targeting_signal:25,geopolitical_ddos:15,peer_vendor_cluster:10}},
-  mid_financial_borderline:{sector:"financial",
-    structural:{attack_surface:52,hygiene:48,supply_chain:55,vendor_software_exposure:45,context:60},
-    tactical:{credential_exposure:45,active_exploitation:40,targeting_signal:50,geopolitical_ddos:45,peer_vendor_cluster:40}},
-};
-
-const clamp=(x,lo=0,hi=100)=>Math.max(lo,Math.min(hi,x));
+const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
 const annualToWindow=(p,d)=>1-Math.pow(1-p,d/365);
 const rrFromScore=(s,span)=>Math.exp(((s-50)/50)*(Math.log(span)/2));
-const logit=p=>Math.log(p/(1-p));
-const sigmoid=x=>1/(1+Math.exp(-x));
-
-function layerScore(defs,triggerFloor){
-  let s=0,hottest=0;
-  defs.forEach(d=>{
-    const v=clamp(d.val); s+=v*d.weight;
-    if(triggerFloor && DOMINANT_TRIGGERS.includes(d.key) && v>=TRIGGER_HOT) hottest=Math.max(hottest,v);
-  });
-  if(triggerFloor && hottest>=TRIGGER_HOT) s=Math.max(s,hottest*TRIGGER_FLOOR_FRAC);
-  return clamp(s);
-}
-// soonest credible lead time among hot tactical triggers
-function leadTime(){
-  let best=null;
-  TACTICAL.forEach(d=>{
-    if(d.lead!=null && clamp(d.val)>=60 && (best===null||d.lead<best.lead))
-      best={lead:d.lead,name:d.name};
-  });
-  return best;
-}
-function humanizeDays(d){return d<=3?"hours–days":d<=14?"days–2 weeks":d<=35?"2–6 weeks":"1–3 months";}
-
-function calibrate(struct,tact,sector,windowDays,mode){
-  const base=annualToWindow(BASE_RATES[sector],windowDays);
-  if(mode==="logistic"){
-    const b0=logit(base), zs=(struct-50)/50, zt=(tact-50)/50;
-    const p=Math.min(sigmoid(b0+B0_S*zs+B0_T*zt),0.95);
-    return {p,base,rrS:Math.exp(B0_S*zs),rrT:Math.exp(B0_T*zt)};
-  }
-  const rrS=rrFromScore(struct,STRUCT_SPAN), rrT=rrFromScore(tact,TACT_SPAN);
-  const p=Math.min(base*rrS*rrT,0.95);
-  return {p,base,rrS,rrT};
-}
-
+const logit=p=>Math.log(p/(1-p)), sigmoid=x=>1/(1+Math.exp(-x));
+function layerScore(defs,floor){let s=0,hot=0;defs.forEach(d=>{const v=clamp(d.val);s+=v*d.weight;
+  if(floor&&DOMINANT.includes(d.key)&&v>=HOT)hot=Math.max(hot,v);});
+  if(floor&&hot>=HOT)s=Math.max(s,hot*FLOOR);return clamp(s);}
+function calibrate(st,ta,sec,win,mode){const base=annualToWindow(BASE_RATES[sec],win);
+  if(mode==="logistic"){const b0=logit(base),zs=(st-50)/50,zt=(ta-50)/50;
+    return{p:Math.min(sigmoid(b0+B0_S*zs+B0_T*zt),0.95),base,rrS:Math.exp(B0_S*zs),rrT:Math.exp(B0_T*zt)};}
+  const rrS=rrFromScore(st,STRUCT_SPAN),rrT=rrFromScore(ta,TACT_SPAN);
+  return{p:Math.min(base*rrS*rrT,0.95),base,rrS,rrT};}
 function band(p){return p>=0.50?"Critical":p>=THRESHOLD?"High":p>=0.12?"Elevated":"Low";}
-function bandColor(b){return getComputedStyle(document.documentElement)
-  .getPropertyValue('--'+b.toLowerCase()).trim();}
+function leadTime(){let best=null;TACTICAL.forEach(d=>{if(d.lead!=null&&clamp(d.val)>=60&&(best===null||d.lead<best.lead))best={lead:d.lead,name:d.name};});return best;}
+function humanize(d){return d<=3?"hours–days":d<=14?"days–2 weeks":d<=35?"2–6 weeks":"1–3 months";}
+function sevColor(b){return getComputedStyle(document.documentElement).getPropertyValue('--'+b.toLowerCase()).trim();}
+function srcClass(s){if(s==="krs")return"s-krs";if(s&&s.indexOf("kev")>=0)return"s-cisa";if(s==="hudsonrock")return"s-hudsonrock";
+  if(s==="manual")return"s-manual";if(s==="estimated")return"s-estimated";return"s-live";}
 
-function renderSignals(containerId,defs,cls){
-  const c=document.getElementById(containerId);c.innerHTML="";
+/* ===================== radar (structural) ===================== */
+function drawRadar(){
+  const svg=document.getElementById("radar");const cx=120,cy=110,R=78,n=STRUCTURAL.length;
+  const ang=i=>(-Math.PI/2)+(i*2*Math.PI/n);
+  let h="";
+  // grid rings
+  [0.25,0.5,0.75,1].forEach(r=>{let pts="";for(let i=0;i<n;i++){const a=ang(i);pts+=`${cx+Math.cos(a)*R*r},${cy+Math.sin(a)*R*r} `;}
+    h+=`<polygon points="${pts}" fill="none" stroke="#1e293b" stroke-width="1"/>`;});
+  // spokes + labels
+  for(let i=0;i<n;i++){const a=ang(i);const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;
+    h+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#1e293b" stroke-width="1"/>`;
+    const lx=cx+Math.cos(a)*(R+14),ly=cy+Math.sin(a)*(R+14);
+    const anchor=Math.abs(Math.cos(a))<0.3?"middle":(Math.cos(a)>0?"start":"end");
+    const short=STRUCTURAL[i].name.length>13?STRUCTURAL[i].name.slice(0,12)+"…":STRUCTURAL[i].name;
+    h+=`<text x="${lx}" y="${ly+3}" fill="#94a3b8" font-size="9" text-anchor="${anchor}" font-family="ui-monospace,monospace">${short}</text>`;}
+  // data polygon
+  let pts="";for(let i=0;i<n;i++){const a=ang(i),r=clamp(STRUCTURAL[i].val)/100;pts+=`${cx+Math.cos(a)*R*r},${cy+Math.sin(a)*R*r} `;}
+  h+=`<polygon points="${pts}" fill="#22d3ee" fill-opacity="0.15" stroke="#22d3ee" stroke-width="1.5"/>`;
+  for(let i=0;i<n;i++){const a=ang(i),r=clamp(STRUCTURAL[i].val)/100;h+=`<circle cx="${cx+Math.cos(a)*R*r}" cy="${cy+Math.sin(a)*R*r}" r="2.5" fill="#22d3ee"/>`;}
+  svg.innerHTML=h;
+}
+/* ===================== tactical bars ===================== */
+function drawTactBars(){
+  const box=document.getElementById("tactBars");
+  box.innerHTML=TACTICAL.map(d=>{const v=clamp(d.val);
+    const col=v>80?'#6366f1':v>60?'#3b82f6':'#22d3ee';
+    const short=d.name.length>20?d.name.slice(0,19)+"…":d.name;
+    return `<div style="display:flex;align-items:center;gap:8px;font-size:11px">
+      <span style="width:118px;color:#94a3b8;font-family:ui-monospace,monospace;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${short}</span>
+      <div style="flex:1;height:14px;background:var(--panel2);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${v}%;background:${col};border-radius:0 3px 3px 0"></div></div>
+      <span style="width:24px;font-family:ui-monospace,monospace;color:#e2e8f0">${v}</span></div>`;}).join("");
+}
+/* ===================== factor rows (editable) ===================== */
+function renderFactors(id,defs,accent){
+  const c=document.getElementById(id);
+  c.innerHTML=defs.map((d,i)=>{
+    const v=clamp(d.val);const col=accent==="cyan"?'var(--cyan)':(v>80?'var(--indigo)':v>60?'var(--blue)':'var(--cyan)');
+    return `<div class="factor" title="${d.note}">
+      <span class="fname"><span class="txt">${d.name}</span><span class="srcbadge ${srcClass(d.src||'')}" id="sb_${d.key}" style="${d.src?'':'display:none'}">${d.src||''}</span></span>
+      <span class="fval" id="fv_${d.key}">${v}</span>
+    </div>
+    <div class="fbar"><div id="fbar_${d.key}" style="width:${v}%;background:${col}"></div></div>
+    <input type="range" min="0" max="100" value="${v}" id="rng_${d.key}" style="display:none">`;}).join("");
   defs.forEach(d=>{
-    const el=document.createElement("div");el.className="sig";
-    el.innerHTML=`
-      <div class="sig-head">
-        <span class="sig-name">${d.name}
-          <span class="obs obs-${d.obs}">${d.obs}</span>
-          <span class="src-badge" id="src_${d.key}" style="display:none"></span></span>
-        <span class="sig-val" id="v_${d.key}">${d.val}</span>
-      </div>
-      <div class="sig-meta">${d.note} <span class="wt">· weight ${(d.weight*100).toFixed(0)}%</span></div>
-      <input type="range" min="0" max="100" value="${d.val}" id="r_${d.key}">`;
-    c.appendChild(el);
-    el.querySelector("input").addEventListener("input",e=>{
-      d.val=+e.target.value;
-      document.getElementById("v_"+d.key).textContent=d.val;
-      const badge=document.getElementById("src_"+d.key);   // manual override
-      if(badge){badge.textContent="manual";badge.className="src-badge src-manual";badge.style.display="";}
-      compute();
-    });
+    const row=c.querySelectorAll(".factor");
+  });
+  // wire: click factor row toggles a slider for override
+  defs.forEach(d=>{
+    const fv=document.getElementById("fv_"+d.key);const rng=document.getElementById("rng_"+d.key);
+    const open=()=>{rng.style.display="block";};
+    fv.parentElement.parentElement.addEventListener("click",open);
+    rng.addEventListener("input",e=>{d.val=+e.target.value;d.src="manual";compute();});
   });
 }
-
+/* ===================== compute & paint single company ===================== */
 function compute(){
-  const struct=layerScore(STRUCTURAL,false), tact=layerScore(TACTICAL,true);
-  const mode=document.getElementById("mode").value;
-  const sector=document.getElementById("sector").value;
-  const windowDays=+document.getElementById("window").value;
-  const r=calibrate(struct,tact,sector,windowDays,mode);
-
-  document.getElementById("structScore").textContent=struct.toFixed(1)+" / 100";
-  document.getElementById("tactScore").textContent=tact.toFixed(1)+" / 100";
-
-  const b=band(r.p), col=bandColor(b);
-  document.getElementById("prob").textContent=(r.p*100).toFixed(1)+"%";
-  document.getElementById("prob").style.color=col;
-  const pill=document.getElementById("bandPill");
-  pill.textContent=b; pill.className="band-pill b-"+b;
-  document.getElementById("meterFill").style.width=Math.min(100,r.p*100/0.6*100/100*60)+"%";
-  document.getElementById("meterFill").style.background=col;
-
-  const rrBase=r.base>0?r.p/r.base:NaN;
-  document.getElementById("rrBase").textContent=rrBase.toFixed(1)+"×";
-  document.getElementById("rrS").textContent=r.rrS.toFixed(2)+"×";
-  document.getElementById("rrT").textContent=r.rrT.toFixed(2)+"×";
-
-  const lo=Math.max(0,r.p*0.75), hi=Math.min(0.98,r.p*1.25);
-  document.getElementById("band").textContent=(lo*100).toFixed(1)+"% – "+(hi*100).toFixed(1)+"%";
-
-  const modeLabel=mode==="logistic"?"logistic (illustrative coeffs)":"base-rate anchored";
-  document.getElementById("resultCtx").textContent=
-    `${modeLabel} · ${sector.replace(/_/g," ")} · ${windowDays}-day window · base ${(r.base*100).toFixed(1)}%`;
-
-  // lead-time ("how soon")
-  const lt=leadTime(), box=document.getElementById("leadBox");
-  if(lt){
-    box.style.display="";
-    document.getElementById("leadVal").textContent=`~${lt.lead} days (${humanizeDays(lt.lead)})`;
-    document.getElementById("leadDriver").textContent=`driven by ${lt.name}`;
-  } else {
-    box.style.display="none";
-  }
+  const st=layerScore(STRUCTURAL,false),ta=layerScore(TACTICAL,true);
+  const mode=mode_.value,sec=sector_.value,win=+window_.value;
+  const r=calibrate(st,ta,sec,win,mode);const b=band(r.p),col=sevColor(b);
+  document.getElementById("structScore").textContent=st.toFixed(0);
+  document.getElementById("tactScore").textContent=ta.toFixed(0);
+  document.getElementById("scProb").textContent=(r.p*100).toFixed(1);
+  document.getElementById("scProb").style.color=col;
+  const pill=document.getElementById("scBand");pill.textContent=b+" Risk";pill.className="bandpill b-"+b;
+  const lt=leadTime();
+  document.getElementById("scLead").textContent=lt?`~${lt.lead} days (${humanize(lt.lead)}) · ${lt.name}`:"no hot tactical trigger";
+  document.getElementById("scMult").textContent=(r.base>0?(r.p/r.base):0).toFixed(1)+"× base rate";
+  const lo=Math.max(0,r.p*0.75)*100,hi=Math.min(98,r.p*1.25*100);
+  document.getElementById("scBandRange").textContent=lo.toFixed(1)+"% – "+hi.toFixed(1)+"%";
+  document.getElementById("scScanned").textContent="LAST SCANNED: "+new Date().toISOString().split("T")[0];
+  // update factor visuals
+  STRUCTURAL.forEach(d=>{const v=clamp(d.val);const fv=document.getElementById("fv_"+d.key);if(fv)fv.textContent=v;
+    const fb=document.getElementById("fbar_"+d.key);if(fb)fb.style.width=v+"%";
+    const sb=document.getElementById("sb_"+d.key);if(sb&&d.src){sb.textContent=d.src;sb.className="srcbadge "+srcClass(d.src);sb.style.display="";}});
+  TACTICAL.forEach(d=>{const v=clamp(d.val);const fv=document.getElementById("fv_"+d.key);if(fv)fv.textContent=v;
+    const fb=document.getElementById("fbar_"+d.key);if(fb){fb.style.width=v+"%";fb.style.background=v>80?'var(--indigo)':v>60?'var(--blue)':'var(--cyan)';}
+    const sb=document.getElementById("sb_"+d.key);if(sb&&d.src){sb.textContent=d.src;sb.className="srcbadge "+srcClass(d.src);sb.style.display="";}});
+  drawRadar();drawTactBars();
 }
+const mode_=document.getElementById("mode"),sector_=document.getElementById("sector"),window_=document.getElementById("window");
+[mode_,sector_,window_].forEach(e=>e.addEventListener("change",compute));
 
-document.querySelectorAll(".preset").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-    const p=PRESETS[btn.dataset.preset];
-    document.getElementById("sector").value=p.sector;
-    STRUCTURAL.forEach(d=>{d.val=p.structural[d.key];});
-    TACTICAL.forEach(d=>{d.val=p.tactical[d.key];});
-    renderSignals("structural",STRUCTURAL);
-    renderSignals("tactical",TACTICAL);
-    compute();
-  });
-});
-["mode","sector","window"].forEach(id=>
-  document.getElementById(id).addEventListener("change",compute));
+/* ===================== tabs ===================== */
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  document.getElementById("view-"+(t.dataset.view==="calc"?"calc":"overview")).classList.add("active");
+  if(t.dataset.view==="overview")initOverview();
+}));
 
-renderSignals("structural",STRUCTURAL);
-renderSignals("tactical",TACTICAL);
-compute();
+/* ===================== server / live ===================== */
+const API=location.origin.startsWith("http")&&location.port?location.origin:"http://127.0.0.1:8765";
+let serverLive=false;
+function setSys(){const el=document.getElementById("syslive"),t=document.getElementById("sysliveTxt");
+  if(serverLive){el.className="syslive";t.textContent="SYSTEM LIVE";}else{el.className="syslive off";t.textContent="ENGINE OFFLINE";}}
+fetch(API+"/health").then(r=>r.json()).then(d=>{serverLive=!!d.ok;setSys();loadFeeds();}).catch(()=>{serverLive=false;setSys();renderFeedsOffline();});
 
-/* ===================== Company search + autofill ===================== */
-const API = location.origin.startsWith("http") && location.port
-  ? location.origin : "http://127.0.0.1:8765";
-let serverLive = false;
-
-function setSearchStatus(){
-  const el=document.getElementById("searchStatus");
-  if(serverLive){el.textContent="Live engine connected · KRS + CISA KEV/EPSS";el.className="search-status live";}
-  else{el.textContent="Engine offline — run ctpa_server.py for live autofill (built-in list still works)";
-       el.className="search-status offline";}
-}
-fetch(API+"/health").then(r=>r.json()).then(d=>{serverLive=!!d.ok;setSearchStatus();loadFeeds();})
-  .catch(()=>{serverLive=false;setSearchStatus();renderFeedsOffline();});
-
-// ---- Live feed-status panel ----
 const FEED_ORDER=["hudsonrock","cisa_kev","epss","shodan","hacktivist_ddos","peer_disclosure"];
-function loadFeeds(){
-  fetch(API+"/feeds").then(r=>r.json()).then(d=>{
-    const f=d.feeds||{};
-    const items=FEED_ORDER.filter(k=>f[k]).map(k=>{
-      const x=f[k], st=x.status;
-      const tag=st==="live"?"live":st==="needs_key"?"needs key":"down";
-      return `<div class="feed"><span class="dot ${st}"></span> ${x.label}
-        <span class="feed-tag t-${st}">${tag}</span>
-        <div style="font-size:10px;color:var(--muted);margin-left:16px">${x.detail}</div></div>`;
-    }).join("");
-    document.getElementById("feedList").innerHTML=items||
-      '<div class="feed">no feed data</div>';
-  }).catch(renderFeedsOffline);
-}
-function renderFeedsOffline(){
-  document.getElementById("feedList").innerHTML=
-    '<div class="feed"><span class="dot down"></span> Engine offline — '
-    +'run CTPA.exe / ctpa_app.py to see live feed status</div>';
-}
+function loadFeeds(){fetch(API+"/feeds").then(r=>r.json()).then(d=>{const f=d.feeds||{};
+  document.getElementById("feedList").innerHTML=FEED_ORDER.filter(k=>f[k]).map(k=>{const x=f[k],s=x.status;
+    const tag=s==="live"?"live":s==="needs_key"?"key":"down";
+    return `<div class="feed"><span class="fdot fd-${s}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.label}</span><span class="ftag ft-${s}">${tag}</span></div>`;}).join("");
+  }).catch(renderFeedsOffline);}
+function renderFeedsOffline(){document.getElementById("feedList").innerHTML='<div class="feed"><span class="fdot fd-down"></span>engine offline — run CTPA.exe</div>';}
 
-// Built-in client-side fallback list (works with no server at all).
 const LOCAL_FALLBACK=[
-  {name:"Orange Polska S.A.",krs:"0000010681",domain:"orange.pl",vendors:"citrix,ivanti"},
-  {name:"PKO Bank Polski S.A.",krs:"0000026438",domain:"pkobp.pl",vendors:"citrix,fortinet"},
-  {name:"Bank Pekao S.A.",krs:"0000014843",domain:"pekao.com.pl",vendors:"citrix"},
-  {name:"Santander Bank Polska S.A. (now Erste Bank Polska)",krs:"0000008723",domain:"santander.pl",vendors:"citrix"},
-  {name:"PZU S.A.",krs:"0000009831",domain:"pzu.pl",vendors:""},
-  {name:"ORLEN S.A.",krs:"0000028860",domain:"orlen.pl",vendors:"fortinet"},
-  {name:"KGHM Polska Miedz S.A.",krs:"0000023302",domain:"kghm.com",vendors:""},
-  {name:"CD Projekt S.A.",krs:"0000006865",domain:"cdprojekt.com",vendors:""},
-  {name:"Allegro sp. z o.o.",krs:"0000635012",domain:"allegro.pl",vendors:"ivanti"},
-  {name:"Cyfrowy Polsat S.A.",krs:"0000010078",domain:"cyfrowypolsat.pl",vendors:""},
-  {name:"PLL LOT S.A.",krs:"0000056844",domain:"lot.com",vendors:""},
-  {name:"Asseco Poland S.A.",krs:"0000033391",domain:"asseco.com",vendors:""},
+ {name:"Orange Polska S.A.",krs:"0000010681",domain:"orange.pl",vendors:"citrix,ivanti"},
+ {name:"PKO Bank Polski S.A.",krs:"0000026438",domain:"pkobp.pl",vendors:"citrix,fortinet"},
+ {name:"CD Projekt S.A.",krs:"0000006865",domain:"cdprojekt.com",vendors:""},
+ {name:"PZU S.A.",krs:"0000009831",domain:"pzu.pl",vendors:""},
+ {name:"ORLEN S.A.",krs:"0000028860",domain:"orlen.pl",vendors:"fortinet"},
 ];
+const si=document.getElementById("companySearch"),sr=document.getElementById("searchResults");
+let deb=null,lastR=[];
+si.addEventListener("input",()=>{clearTimeout(deb);const q=si.value.trim();if(q.length<2){sr.classList.remove("open");return;}deb=setTimeout(()=>doSearch(q),220);});
+document.addEventListener("click",e=>{if(!e.target.closest(".search-wrap"))sr.classList.remove("open");});
+async function doSearch(q){let res=[];
+  if(serverLive){try{res=(await(await fetch(API+"/search?q="+encodeURIComponent(q))).json()).results||[];}catch(e){serverLive=false;setSys();}}
+  if(!res.length){const ql=q.toLowerCase();res=LOCAL_FALLBACK.filter(c=>c.name.toLowerCase().includes(ql)).map(c=>({...c,source:"index"}));}
+  lastR=res;sr.innerHTML=res.length?res.map((c,i)=>`<div class="sr-item" data-i="${i}"><div>${c.name}</div><div class="sr-meta">${c.krs?"KRS "+c.krs:""}${c.domain?" · "+c.domain:""}</div></div>`).join(""):'<div class="sr-item">No matches</div>';
+  sr.classList.add("open");
+  sr.querySelectorAll(".sr-item").forEach(el=>{if(el.dataset.i!=null)el.addEventListener("click",()=>pick(lastR[+el.dataset.i]));});}
+async function pick(c){sr.classList.remove("open");si.value=c.name;
+  const vendors=c.vendors||(LOCAL_FALLBACK.find(f=>f.krs===c.krs)||{}).vendors||"";
+  document.getElementById("scName").textContent=c.name;
+  if(serverLive&&c.krs)await assessViaServer(c.krs,c.domain,vendors);else compute();}
 
-const searchInput=document.getElementById("companySearch");
-const resultsBox=document.getElementById("searchResults");
-let debounce=null, lastResults=[];
-
-searchInput.addEventListener("input",()=>{
-  clearTimeout(debounce);
-  const q=searchInput.value.trim();
-  if(q.length<2){resultsBox.classList.remove("open");return;}
-  debounce=setTimeout(()=>doSearch(q),220);
-});
-document.addEventListener("click",e=>{
-  if(!e.target.closest(".search-wrap")) resultsBox.classList.remove("open");
-});
-
-async function doSearch(q){
-  let results=[];
-  if(serverLive){
-    try{const r=await fetch(API+"/search?q="+encodeURIComponent(q));
-        results=(await r.json()).results||[];}catch(e){serverLive=false;setSearchStatus();}
-  }
-  if(!results.length){
-    const ql=q.toLowerCase();
-    results=LOCAL_FALLBACK.filter(c=>c.name.toLowerCase().includes(ql))
-      .map(c=>({...c,source:"index"}));
-  }
-  lastResults=results;
-  renderResults(results);
-}
-
-function renderResults(results){
-  if(!results.length){resultsBox.innerHTML='<div class="sr-item">No matches</div>';
-    resultsBox.classList.add("open");return;}
-  resultsBox.innerHTML=results.map((c,i)=>{
-    const id=c.krs?("KRS "+c.krs):c.regon?("REGON "+c.regon):"";
-    return `<div class="sr-item" data-i="${i}">
-      <div>${c.name}<span class="sr-src">${c.source||"index"}</span></div>
-      <div class="sr-meta">${id}${c.domain?" · "+c.domain:""}${c.city?" · "+c.city:""}</div>
-    </div>`;}).join("");
-  resultsBox.classList.add("open");
-  resultsBox.querySelectorAll(".sr-item").forEach(el=>{
-    el.addEventListener("click",()=>pick(lastResults[+el.dataset.i]));
-  });
-}
-
-async function pick(c){
-  resultsBox.classList.remove("open");
-  searchInput.value=c.name;
-  const vendors=c.vendors||
-    (LOCAL_FALLBACK.find(f=>f.krs===c.krs)||{}).vendors||"";
-  if(serverLive && c.krs){
-    await assessViaServer(c.krs, c.domain, vendors);
-  } else {
-    autofillLocal(c, vendors);
-  }
-}
-
-async function assessViaServer(krs, domain, vendors){
-  const mode=document.getElementById("mode").value;
-  const windowDays=document.getElementById("window").value;
-  const url=`${API}/assess?krs=${krs}&vendors=${encodeURIComponent(vendors)}`
-    +`&domain=${encodeURIComponent(domain||"")}&mode=${mode}&window=${windowDays}`;
-  try{
-    const data=await (await fetch(url)).json();
-    if(data.error){banner("Engine error: "+data.error);return;}
-    // sector
-    document.getElementById("sector").value=data.result.sector;
-    // signals + provenance
-    [...STRUCTURAL,...TACTICAL].forEach(d=>{
-      const s=data.signals[d.key];
-      if(s){d.val=Math.round(s.value);applyBadge(d.key,s.source,s.detail);}
-    });
-    renderSignals("structural",STRUCTURAL);
-    renderSignals("tactical",TACTICAL);
-    [...STRUCTURAL,...TACTICAL].forEach(d=>{
-      const s=data.signals[d.key]; if(s) applyBadge(d.key,s.source,s.detail);
-    });
-    compute();
+async function assessViaServer(krs,domain,vendors){
+  const url=`${API}/assess?krs=${krs}&vendors=${encodeURIComponent(vendors||"")}&domain=${encodeURIComponent(domain||"")}&mode=${mode_.value}&window=${window_.value}`;
+  try{const data=await(await fetch(url)).json();if(data.error){banner("Engine error: "+data.error);return;}
+    sector_.value=data.result.sector;
+    [...STRUCTURAL,...TACTICAL].forEach(d=>{const s=data.signals[d.key];if(s){d.val=Math.round(s.value);d.src=s.source;}});
     const c=data.company;
+    document.getElementById("scName").textContent=c.name;
+    document.getElementById("scTicker").textContent="KRS "+c.krs;
+    document.getElementById("scIndustry").textContent=`${c.nis2_class} · ${c.nis2_sector}`;
+    compute();
     const slt=data.result.lead_time;
-    const ltMsg=slt?` <b>Soonest credible threat: ~${slt.lead_time_days} days</b> (${slt.driver_name}).`:"";
-    banner(`<b>${c.name}</b> · KRS ${c.krs} · PKD ${c.pkd||"?"} · `
-      +`NIS2 <b>${c.nis2_class}</b> (${c.nis2_sector}) · base-rate bucket <b>${c.engine_sector}</b>.`
-      +ltMsg
-      +` Auto-filled from live KRS + CISA KEV/EPSS + HudsonRock. Estimated signals flagged — adjust any slider to override.`);
-  }catch(e){banner("Could not reach engine; using built-in estimate.");
-    autofillLocal({krs,domain},vendors);}
-}
+    banner(`<b>${c.name}</b> · PKD ${c.pkd||"?"} · NIS2 <b>${c.nis2_class}</b> (${c.nis2_sector})`
+      +(slt?` · soonest threat <b>~${slt.lead_time_days}d</b> (${slt.driver_name})`:"")
+      +` · live KRS + CISA KEV/EPSS + HudsonRock. Click a signal to override.`);
+  }catch(e){banner("Could not reach engine.");compute();}}
+function banner(html){const el=document.getElementById("resolvedBanner");el.innerHTML=html;el.style.display="";}
 
-// Offline autofill: set context from known sector, leave the rest estimated.
-function autofillLocal(c, vendors){
-  const f=LOCAL_FALLBACK.find(x=>x.krs===c.krs)||{};
-  // crude offline sector guess by domain/name
-  const isBank=/bank|pko|pekao|santander|pzu/i.test(c.name||f.name||"");
-  document.getElementById("sector").value=isBank?"financial":"large_enterprise";
-  // tactical exploitation guess from vendor list (offline, flagged estimated)
-  STRUCTURAL.forEach(d=>{d.val= d.key==="context"?70:50;applyBadge(d.key,d.key==="context"?"index":"estimated","offline");});
-  TACTICAL.forEach(d=>{
-    d.val= d.key==="active_exploitation" && vendors ? 75 : 50;
-    applyBadge(d.key,"estimated","offline — run server for live data");
-  });
-  renderSignals("structural",STRUCTURAL);
-  renderSignals("tactical",TACTICAL);
-  [...STRUCTURAL,...TACTICAL].forEach(d=>applyBadge(d.key,
-    d.key==="context"?"index":"estimated","offline"));
-  compute();
-  banner(`<b>${c.name||f.name}</b> · KRS ${c.krs||f.krs||"?"}. Offline mode — `
-    +`context set from built-in list; risk signals are placeholders. `
-    +`Run <code>ctpa_server.py</code> for live KRS + KEV/EPSS autofill.`);
-}
+/* ===================== overview ===================== */
+let ovInit=false,ovRows=[],ovMode="sector",ovSort={col:"probability",dir:-1};
+function initOverview(){if(ovInit)return;ovInit=true;
+  if(!serverLive){document.getElementById("ovStatus").textContent="Engine offline — overview needs CTPA.exe running";return;}
+  fetch(API+"/sectors").then(r=>r.json()).then(d=>{document.getElementById("ovSector").innerHTML=(d.sectors||[]).map(s=>`<option value="${s.key}">${s.label} (${s.count})</option>`).join("");}).catch(()=>{});}
+document.getElementById("ovLoad").addEventListener("click",()=>loadSector(false));
+document.getElementById("ovWatch").addEventListener("click",()=>loadWatchlist(false));
+document.getElementById("ovRefresh").addEventListener("click",()=>ovMode==="watchlist"?loadWatchlist(true):loadSector(true));
+function ovQS(f){return`mode=${mode_.value}&window=${window_.value}&live=${f?1:0}&force=${f?1:0}`;}
+function setOv(t){document.getElementById("ovStatus").textContent=t;}
+function loadSector(f){ovMode="sector";const s=document.getElementById("ovSector").value;setOv(f?"Refreshing live (KEV + HudsonRock)…":"Scoring sector…");
+  fetch(`${API}/sector?sector=${s}&${ovQS(f)}`).then(r=>r.json()).then(d=>{ovRows=d.rows||[];renderOv();setOv(`${ovRows.length} companies · ${f?"live":"cached"}`);}).catch(e=>setOv("error: "+e));}
+function loadWatchlist(f){ovMode="watchlist";setOv("Loading watchlist…");
+  fetch(`${API}/watchlist?${ovQS(f)}`).then(r=>r.json()).then(d=>{ovRows=d.rows||[];
+    if(!ovRows.length){document.getElementById("ovTableWrap").innerHTML='<div style="color:var(--muted);padding:22px">Watchlist empty. Add companies with ★ in a sector view.</div>';setOv("0 watched");return;}
+    renderOv();setOv(`${ovRows.length} watched · ${f?"live":"cached"}`);}).catch(e=>setOv("error: "+e));}
+function renderOv(){
+  const rows=[...ovRows].sort((a,b)=>{const c=ovSort.col,d=ovSort.dir;let va=a[c],vb=b[c];
+    if(c==="lead_time_days"){va=va??1e9;vb=vb??1e9;}return va<vb?-d:va>vb?d:0;});
+  const cols=[["name","Organization"],["structural","Struct"],["tactical","Tact"],["probability","Breach Prob"],["risk_band","Band"],["lead_time_days","Lead"],["lead_driver","Top Driver"]];
+  let h='<table class="ov"><thead><tr>'+cols.map(c=>`<th data-c="${c[0]}">${c[1]}</th>`).join("")+'<th></th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{if(r.error){h+=`<tr><td>${r.name}</td><td colspan="7" style="color:#f87171">error</td></tr>`;return;}
+    const col=sevColor(r.risk_band),lt=r.lead_time_days!=null?`~${r.lead_time_days}d`:"—";
+    h+=`<tr data-i="${i}">
+      <td style="color:#e2e8f0;font-weight:500">${r.name}</td>
+      <td class="mono">${r.structural.toFixed(0)}</td><td class="mono">${r.tactical.toFixed(0)}</td>
+      <td><div class="ovbarcell"><span class="pv">${(r.probability*100).toFixed(0)}%</span>
+        <div class="track"><div style="width:${Math.min(100,r.probability*100)}%;background:${col}"></div></div></div></td>
+      <td><span class="ovband b-${r.risk_band}" style="color:${col};border-color:${col}55;background:${col}1a">${r.risk_band}</span></td>
+      <td class="mono" style="color:#cbd5e1">${lt}</td>
+      <td style="color:var(--muted);font-size:12px">${r.lead_driver||"—"}</td>
+      <td><button class="ovstar" data-star="${i}" title="Add to watchlist">★</button></td></tr>`;});
+  h+="</tbody></table>";
+  const w=document.getElementById("ovTableWrap");w.innerHTML=h;
+  w.querySelectorAll("th[data-c]").forEach(th=>th.addEventListener("click",()=>{const c=th.dataset.c;ovSort.dir=(ovSort.col===c)?-ovSort.dir:-1;ovSort.col=c;renderOv();}));
+  w.querySelectorAll("tbody tr").forEach(tr=>tr.addEventListener("click",e=>{if(e.target.dataset.star!=null)return;const r=rows[+tr.dataset.i];if(r)openInCalc(r);}));
+  w.querySelectorAll("[data-star]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();const r=rows[+b.dataset.star];
+    fetch(API+"/watchlist/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:r.name,krs:r.krs,domain:r.domain})}).then(()=>{b.textContent="✓";setOv(`${r.name} added`);});}));}
+function openInCalc(r){document.querySelector('.tab[data-view="calc"]').click();if(serverLive&&r.krs)assessViaServer(r.krs,r.domain,"");}
 
-function applyBadge(key, source, detail){
-  const b=document.getElementById("src_"+key);
-  if(!b) return;
-  b.textContent=source; b.title=detail||"";
-  b.className="src-badge src-"+source;
-  b.style.display="";
-}
-function banner(html){
-  const el=document.getElementById("resolvedBanner");
-  el.innerHTML=html; el.style.display="";
-}
+/* init */
+renderFactors("structFactors",STRUCTURAL,"cyan");
+renderFactors("tactFactors",TACTICAL,"indigo");
+compute();
 </script>
 </body>
 </html>

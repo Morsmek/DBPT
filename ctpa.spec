@@ -11,7 +11,8 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[('ctpa_v3.html', '.')],            # bundle the UI next to the app
-    hiddenimports=['ctpa_server', 'ctpa_search', 'ctpa_enrich', 'ctpa_engine'],
+    hiddenimports=['ctpa_server', 'ctpa_search', 'ctpa_enrich', 'ctpa_engine',
+                   'ctpa_portfolio'],
     hookspath=[],
     runtime_hooks=[],
     excludes=[],

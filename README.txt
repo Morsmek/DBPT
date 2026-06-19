@@ -11,6 +11,17 @@ WHAT IT IS
   Signals it can't pull live (Shodan attack surface, hacktivist-DDoS Telegram
   feed, peer-disclosure cluster) are shown "estimated/needs key" and overridable.
 
+COMPANY COVERAGE & OVERVIEW
+  - Search any company: the built-in index covers major Polish orgs; set a free
+    GUS BIR1 key (GUS_BIR_KEY env var; register at regon_bir@stat.gov.pl) to
+    search every registered Polish company.
+  - Sector / watchlist OVERVIEW (second tab in the app): pick a sector (banks,
+    insurance, energy, telecom) or your watchlist and see all companies scored
+    and RANKED by breach probability + soonest lead time. Click a row to open
+    it in the single-company view. "↻ Refresh live" pulls live CISA KEV +
+    HudsonRock data per company; default is fast cached/context scoring.
+  - Watchlist persists to ~/.ctpa/watchlist.json (survives exe updates).
+
 WHAT'S NEW IN v3.1 (from EU-financial pre-breach pattern analysis 2021-2026)
   - File-Transfer/ERP vendor exposure (Cl0p target set: MOVEit, GoAnywhere,
     Cleo, Oracle EBS, Snowflake-no-MFA) as a distinct structural signal.

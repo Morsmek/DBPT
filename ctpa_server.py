@@ -37,6 +37,7 @@ from urllib.parse import urlparse, parse_qs
 
 import ctpa_search as search
 import ctpa_enrich as enrich
+import ctpa_portfolio as portfolio
 
 def _asset_dir() -> str:
     """Locate bundled assets whether running as a script or a PyInstaller
@@ -121,6 +122,32 @@ class Handler(BaseHTTPRequestHandler):
             hits = search.search_company(q)
             return self._send(200, {"results": [h.to_dict() for h in hits]})
 
+        if path == "/sectors":
+            return self._send(200, {"sectors": portfolio.list_sectors()})
+
+        if path == "/sector":
+            sec = (qs.get("sector") or ["banks"])[0]
+            mode = (qs.get("mode") or ["base_rate"])[0]
+            window = int((qs.get("window") or ["180"])[0])
+            live = (qs.get("live") or ["0"])[0].lower() in ("1", "true", "yes")
+            force = (qs.get("force") or ["0"])[0].lower() in ("1", "true", "yes")
+            try:
+                return self._send(200, portfolio.assess_sector(
+                    sec, mode=mode, window=window, use_live=live, force=force))
+            except Exception as exc:               # noqa: BLE001
+                return self._send(500, {"error": str(exc)})
+
+        if path == "/watchlist":
+            mode = (qs.get("mode") or ["base_rate"])[0]
+            window = int((qs.get("window") or ["180"])[0])
+            live = (qs.get("live") or ["0"])[0].lower() in ("1", "true", "yes")
+            force = (qs.get("force") or ["0"])[0].lower() in ("1", "true", "yes")
+            items = portfolio.load_watchlist()
+            rows = portfolio.assess_batch(items, sector="watchlist", mode=mode,
+                                          window=window, use_live=live, force=force)
+            return self._send(200, {"rows": [r.to_dict() for r in rows],
+                                    "items": items})
+
         if path == "/assess":
             krs = (qs.get("krs") or [None])[0]
             domain = (qs.get("domain") or [None])[0]
@@ -151,6 +178,36 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(500, {"error": str(exc)})
 
         return self._send(404, {"error": "unknown endpoint"})
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/watchlist/add":
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                data = json.loads(self.rfile.read(n) or b"{}")
+                items = portfolio.add_to_watchlist(
+                    data.get("name", "?"), data.get("krs", ""),
+                    data.get("domain", ""), data.get("vendors", ""),
+                    data.get("software", ""))
+                return self._send(200, {"items": items})
+            except Exception as exc:               # noqa: BLE001
+                return self._send(500, {"error": str(exc)})
+        if parsed.path == "/watchlist/remove":
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                data = json.loads(self.rfile.read(n) or b"{}")
+                items = portfolio.remove_from_watchlist(data.get("krs", ""))
+                return self._send(200, {"items": items})
+            except Exception as exc:               # noqa: BLE001
+                return self._send(500, {"error": str(exc)})
+        return self._send(404, {"error": "unknown endpoint"})
+
+    def do_OPTIONS(self):                          # CORS preflight for POST
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
 
 
 def main():
