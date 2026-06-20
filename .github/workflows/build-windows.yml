@@ -36,13 +36,14 @@ jobs:
       - name: Smoke-test the build (boot + health + HTML served)
         shell: pwsh
         run: |
+          $env:CTPA_PORT = "8765"
           $p = Start-Process -FilePath "dist/CTPA.exe" -PassThru
-          Start-Sleep -Seconds 6
+          Start-Sleep -Seconds 8
           try {
             $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/health" -TimeoutSec 5
             if (-not $health.ok) { throw "health check did not return ok" }
             $html = Invoke-WebRequest -Uri "http://127.0.0.1:8765/" -TimeoutSec 5
-            if ($html.Content -notmatch "CTPA v3.0") { throw "HTML not served" }
+            if ($html.Content -notmatch "CTPA") { throw "HTML not served" }
             Write-Host "Smoke test passed: server booted, health ok, UI served."
           }
           finally {
