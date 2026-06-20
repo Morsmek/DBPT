@@ -152,43 +152,100 @@ def _bir1_call(action: str, body_xml: str, sid: Optional[str] = None,
         return None
 
 
-def search_bir1(query: str, api_key: Optional[str] = None,
-                limit: int = 8) -> List[CompanyHit]:
-    key = api_key or os.environ.get("GUS_BIR_KEY")
-    if not key:
-        return []                       # inert without a key
-    # 1) login -> session id
-    login_body = f"<ns:Zaloguj><ns:pKluczUzytkownika>{key}</ns:pKluczUzytkownika></ns:Zaloguj>"
-    resp = _bir1_call(f"{BIR1_NS}/IUslugaBIRzewnPubl/Zaloguj", login_body)
+def get_bir_key(api_key: Optional[str] = None) -> Optional[str]:
+    """Resolve the GUS BIR1 key from (in order): explicit arg, GUS_BIR_KEY
+    env var, or a 'gus_bir_key.txt' file next to the app / in ~/.ctpa.
+    Keeping it out of code/repo. Returns None if not configured."""
+    if api_key:
+        return api_key.strip()
+    env = os.environ.get("GUS_BIR_KEY")
+    if env:
+        return env.strip()
+    for path in (
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "gus_bir_key.txt"),
+        os.path.join(os.path.expanduser("~"), ".ctpa", "gus_bir_key.txt"),
+    ):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                k = f.read().strip()
+                if k:
+                    return k
+        except Exception:                          # noqa: BLE001
+            pass
+    return None
+
+
+def _unwrap(resp: str) -> str:
+    """Production BIR1 wraps the result in MTOM multipart and HTML-escapes the
+    inner XML. Strip that so we can parse the real <dane>/<Result> tags."""
+    import html
+    return html.unescape(resp or "")
+
+
+def _bir1_login(key: str) -> Optional[str]:
+    body = (f'<ns:Zaloguj><ns:pKluczUzytkownika>{key}'
+            f'</ns:pKluczUzytkownika></ns:Zaloguj>')
+    resp = _bir1_call(f"{BIR1_NS}/IUslugaBIRzewnPubl/Zaloguj", body)
     if not resp:
-        return []
-    m = re.search(r"<ZalogujResult>([^<]+)</ZalogujResult>", resp)
-    sid = m.group(1) if m else None
-    if not sid:
-        print("  [warn] BIR1 login returned no session id (bad key?)")
-        return []
-    # 2) search by name
-    search_body = (
-        "<ns:DaneSzukajPodmioty><ns:pParametryWyszukiwania>"
-        f"<dat:Nazwa xmlns:dat=\"{BIR1_NS}/DataContract\">{query}</dat:Nazwa>"
-        "</ns:pParametryWyszukiwania></ns:DaneSzukajPodmioty>")
-    resp = _bir1_call(f"{BIR1_NS}/IUslugaBIRzewnPubl/DaneSzukajPodmioty",
-                      search_body, sid=sid)
-    if not resp:
-        return []
-    # BIR1 returns an XML-as-string payload inside the result; parse rows.
+        return None
+    m = re.search(r"<ZalogujResult>([^<]+)</ZalogujResult>", _unwrap(resp))
+    sid = m.group(1).strip() if m else None
+    return sid or None
+
+
+def _bir1_parse_rows(resp: str, limit: int) -> List[CompanyHit]:
+    inner = _unwrap(resp)
     hits: List[CompanyHit] = []
-    for row in re.findall(r"<dane>(.*?)</dane>", resp, re.S):
+    for row in re.findall(r"<dane>(.*?)</dane>", inner, re.S):
         def field(tag):
             mm = re.search(rf"<{tag}>([^<]*)</{tag}>", row)
-            return mm.group(1) if mm else None
+            return (mm.group(1).strip() if mm and mm.group(1).strip() else None)
+        nm = (field("Nazwa") or field("Nazwa1") or "(no name)")
         hits.append(CompanyHit(
-            name=field("Nazwa") or "(no name)",
-            regon=field("Regon"), nip=field("Nip"),
+            name=nm, regon=field("Regon"), nip=field("Nip"),
             city=field("Miejscowosc"), source="bir1"))
         if len(hits) >= limit:
             break
     return hits
+
+
+def search_bir1(query: str, api_key: Optional[str] = None,
+                limit: int = 8) -> List[CompanyHit]:
+    """Search the full GUS REGON database by name (or by NIP/REGON if the query
+    is all digits). Requires a configured key; returns [] otherwise."""
+    key = get_bir_key(api_key)
+    if not key:
+        return []
+    sid = _bir1_login(key)
+    if not sid:
+        print("  [warn] BIR1 login failed (bad/expired key or rate limit)")
+        return []
+    digits = re.sub(r"[^0-9]", "", query)
+    dc = f'xmlns:dat="{BIR1_NS}/DataContract"'
+    if digits and len(digits) in (9, 10, 14):   # REGON-9, NIP-10, REGON-14
+        tag = "Nip" if len(digits) == 10 else "Regon"
+        params = f'<dat:{tag} {dc}>{digits}</dat:{tag}>'
+    else:
+        params = f'<dat:Nazwa {dc}>{query}</dat:Nazwa>'
+    body = (f'<ns:DaneSzukajPodmioty><ns:pParametryWyszukiwania>{params}'
+            f'</ns:pParametryWyszukiwania></ns:DaneSzukajPodmioty>')
+    resp = _bir1_call(f"{BIR1_NS}/IUslugaBIRzewnPubl/DaneSzukajPodmioty",
+                      body, sid=sid)
+    if not resp:
+        return []
+    return _bir1_parse_rows(resp, limit)
+
+
+def bir1_status(api_key: Optional[str] = None) -> dict:
+    """For the feeds panel / diagnostics: is BIR1 configured and logging in?"""
+    key = get_bir_key(api_key)
+    if not key:
+        return {"configured": False, "ok": False,
+                "detail": "no key (set GUS_BIR_KEY or gus_bir_key.txt)"}
+    sid = _bir1_login(key)
+    return {"configured": True, "ok": bool(sid),
+            "detail": "logged in — full national search active" if sid
+            else "key rejected or rate-limited"}
 
 
 # ---------------------------------------------------------------------------

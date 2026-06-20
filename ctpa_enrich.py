@@ -611,6 +611,20 @@ def feed_status(shodan_key: Optional[str] = None) -> Dict[str, Dict]:
         "needs_key": True,
     }
 
+    # GUS REGON BIR1 — full national company search (key-gated)
+    try:
+        import ctpa_search as _search
+        b = _search.bir1_status()
+        out["bir1"] = {
+            "label": "GUS REGON — full Polish company search",
+            "status": "live" if b["ok"] else ("needs_key" if not b["configured"] else "down"),
+            "detail": b["detail"],
+            "needs_key": True,
+        }
+    except Exception as exc:                        # noqa: BLE001
+        out["bir1"] = {"label": "GUS REGON — full Polish company search",
+                       "status": "down", "detail": str(exc), "needs_key": True}
+
     # v3.1 stub feeds (no public no-key source; analyst/CI flag drives them)
     out["hacktivist_ddos"] = {
         "label": "Hacktivist DDoS monitoring (NoName057/Killnet Telegram)",

@@ -19,3 +19,4 @@ Thumbs.db
 # Local secrets / keys (never commit API keys)
 .env
 *.key
+gus_bir_key.txt

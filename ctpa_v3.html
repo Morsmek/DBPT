@@ -435,7 +435,7 @@ function setSys(){const el=document.getElementById("syslive"),t=document.getElem
   if(serverLive){el.className="syslive";t.textContent="SYSTEM LIVE";}else{el.className="syslive off";t.textContent="ENGINE OFFLINE";}}
 fetch(API+"/health").then(r=>r.json()).then(d=>{serverLive=!!d.ok;setSys();loadFeeds();}).catch(()=>{serverLive=false;setSys();renderFeedsOffline();});
 
-const FEED_ORDER=["hudsonrock","cisa_kev","epss","shodan","hacktivist_ddos","peer_disclosure"];
+const FEED_ORDER=["bir1","hudsonrock","cisa_kev","epss","shodan","hacktivist_ddos","peer_disclosure"];
 function loadFeeds(){fetch(API+"/feeds").then(r=>r.json()).then(d=>{const f=d.feeds||{};
   document.getElementById("feedList").innerHTML=FEED_ORDER.filter(k=>f[k]).map(k=>{const x=f[k],s=x.status;
     const tag=s==="live"?"live":s==="needs_key"?"key":"down";
