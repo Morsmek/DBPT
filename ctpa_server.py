@@ -1,6 +1,6 @@
 """
-CTPA v3.0 - Local bridge server
-===============================
+CTPA v3.0 - Cyber Threat & Predictive Assessment: local bridge server
+=====================================================================
 
 A tiny stdlib HTTP server so the browser tool (ctpa_v3.html) can use the
 Python pipeline, which the browser cannot call directly (SOAP, cross-origin,
