@@ -1,6 +1,6 @@
 """
-CTPA v3.0 - Single-entry launcher
-=================================
+CTPA v3.0 - Cyber Threat & Predictive Assessment: single-entry launcher
+=======================================================================
 
 The one thing you run. It:
   1. picks a free local port,
@@ -66,7 +66,7 @@ def main() -> None:
     t.start()
 
     print("=" * 60)
-    print("  CTPA v3.0 - Predictive Cyber Risk Scoring")
+    print("  CTPA v3.0 - Cyber Threat & Predictive Assessment")
     print("=" * 60)
     print(f"  Running at: {url}")
     print("  Live data : Polish KRS registry + CISA KEV + FIRST.org EPSS")

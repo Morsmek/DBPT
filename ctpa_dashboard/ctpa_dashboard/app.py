@@ -4,7 +4,7 @@ import streamlit as st
 st.set_page_config(page_title="CTPA v2.0 Risk Dashboard", layout="wide")
 
 st.title("CTPA v2.0 Risk Dashboard")
-st.write("""Interactively test the Cyber Target Prediction Algorithm (CTPA v2.0) by
+st.write("""Interactively test the Cyber Threat & Predictive Assessment model (CTPA v2.0) by
 adjusting pillar scores and catalyst events for a given company and industry.
 All scores are user-supplied; this app does not fetch live OSINT data.
 """)

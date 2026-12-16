@@ -1,7 +1,8 @@
-CTPA v3.1 - Predictive Cyber Risk Scoring
-=========================================
+CTPA v3.1 - Cyber Threat & Predictive Assessment
+===============================================
 
 WHAT IT IS
+  CTPA = Cyber Threat & Predictive Assessment: predictive cyber risk scoring.
   A two-layer breach-risk model (Structural posture + Tactical triggers) with
   a calibrated breach-probability output AND an estimated time-to-breach.
   Search a company by name, pick it, and the model auto-fills from live data:
